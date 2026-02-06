@@ -1,0 +1,905 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ArrayOfInstance
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Development</strName>
+        <strFullName>ALIS Upgrade Dev</strFullName>
+        <strServer>192.168.1.6</strServer>
+        <strDatabase>ALISPlus_Dev_Blue</strDatabase>
+        <strUserId>alisplus</strUserId>
+        <strPassword>XL3PA9iSo5es</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>DEV</InstanceType>
+    </Instance>
+	<Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Test Blue</strName>
+        <strFullName>ALIS Upgrade Test Blue</strFullName>
+        <strServer>192.168.1.6</strServer>
+        <strDatabase>ALISPlus_Test_Blue</strDatabase>
+        <strUserId>alisplus</strUserId>
+        <strPassword>XL3PA9iSo5es</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>TEST</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Pre Prod Blue</strName>
+        <strFullName>ALIS Upgrade Pre Prod Blue</strFullName>
+        <strServer>192.168.1.6</strServer>
+        <strDatabase>ALIS_PROD_Blue</strDatabase>
+        <strUserId>alisplus</strUserId>
+        <strPassword>XL3PA9iSo5es</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>PROD</InstanceType>
+    </Instance>
+	 <Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Pre Prod Green</strName>
+        <strFullName>ALIS Upgrade Pre Prod Green</strFullName>
+        <strServer>192.168.1.6</strServer>
+        <strDatabase>ALIS_PROD_Green</strDatabase>
+        <strUserId>alisplus</strUserId>
+        <strPassword>XL3PA9iSo5es</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>PROD</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Prod 4.1.2</strName>
+        <strFullName>ALIS Upgrade Prod 4.1.2</strFullName>
+        <strServer>43.205.179.138</strServer>
+        <strDatabase>ALIS_PROD_Blue_4_1_2</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>PROD</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Prod 4.1.3</strName>
+        <strFullName>ALIS Upgrade Prod 4.1.3</strFullName>
+        <strServer>43.205.179.138</strServer>
+        <strDatabase>ALIS_PROD_Blue</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>PROD</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Prod 4.1.4</strName>
+        <strFullName>ALIS Upgrade Prod 4.1.4</strFullName>
+        <strServer>43.205.179.138</strServer>
+        <strDatabase>ALIS_PROD_Blue_4_1_4</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>PROD</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Prod 4.1.5</strName>
+        <strFullName>ALIS Upgrade Prod 4.1.5</strFullName>
+        <strServer>43.205.179.138</strServer>
+        <strDatabase>ALIS_PROD_Blue_4_1_5</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>PROD</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Prod 4.1.6</strName>
+        <strFullName>ALIS Upgrade Prod 4.1.6</strFullName>
+        <strServer>43.205.179.138</strServer>
+        <strDatabase>ALIS_PROD_Blue_4_1_6</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>PROD</InstanceType>
+    </Instance>
+	<Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Prod 4.1.7</strName>
+        <strFullName>ALIS Upgrade Prod 4.1.7</strFullName>
+        <strServer>43.205.179.138</strServer>
+        <strDatabase>ALIS_PROD_Blue_4_1_7</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>PROD</InstanceType>
+    </Instance>
+		<Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Prod 4.1.8</strName>
+        <strFullName>ALIS Upgrade Prod 4.1.8</strFullName>
+        <strServer>43.205.179.138</strServer>
+        <strDatabase>ALIS_PROD_Blue_4_1_8</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>PROD</InstanceType>
+    </Instance>
+	<Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Emerald Upgrade Migration</strName>
+        <strFullName>ALIS Emerald Upgrade Migration</strFullName>
+        <strServer>192.168.1.6</strServer>
+        <strDatabase>ALIS_UPGRADE_EMERALD</strDatabase>
+         <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>PROD</InstanceType>
+    </Instance>
+	<Instance>
+        <flg_active>true</flg_active>
+        <strName>ALIS Upgrade Demo</strName>
+        <strFullName>ALIS Upgrade Demo</strFullName>
+        <strServer>35.170.216.122</strServer>
+        <strDatabase>UPGRADE_DEMO_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+	<Instance>
+        <flg_active>true</flg_active>
+        <strName>JAI</strName>
+        <strFullName>JAI</strFullName>
+        <strServer>18.219.77.230</strServer>
+        <strDatabase>PREUP_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+	<Instance>
+        <flg_active>true</flg_active>
+        <strName>JAI</strName>
+        <strFullName>JAI</strFullName>
+        <strServer>3.13.148.14</strServer>
+        <strDatabase>LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>NOVATAE</strName>
+        <strFullName>NOVATAE</strFullName>
+        <strServer>13.58.3.181</strServer>
+        <strDatabase>NOVATAE_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>NOVATAE</strName>
+        <strFullName>NOVATAE</strFullName>
+        <strServer>3.19.82.54</strServer>
+        <strDatabase>NOVATAE_UPGRADE_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>US Risk</strName>
+        <strFullName>US Risk</strFullName>
+        <strServer>3.130.69.100</strServer>
+        <strDatabase>USI_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>US Risk</strName>
+        <strFullName>US Risk</strFullName>
+        <strServer>3.130.69.100</strServer>
+        <strDatabase>USI_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>JKrar</strName>
+        <strFullName>JKrar</strFullName>
+        <strServer>3.13.208.69</strServer>
+        <strDatabase>JKRAR_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>JKrar</strName>
+        <strFullName>JKrar</strFullName>
+        <strServer>3.13.208.69</strServer>
+        <strDatabase>JKRAR_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>American Eagle - MU</strName>
+        <strFullName>American Eagle - MU</strFullName>
+        <strServer>3.128.161.189</strServer>
+        <strDatabase>AE_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>American Eagle - MU</strName>
+        <strFullName>American Eagle - MU</strFullName>
+        <strServer>3.128.161.189</strServer>
+        <strDatabase>AE_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>Innovative Program Solutions (H&amp;M)</strName>
+        <strFullName>Innovative Program Solutions (H&amp;M)</strFullName>
+        <strServer>3.147.249.233</strServer>
+        <strDatabase>HM_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>Innovative Program Solutions (H&amp;M)</strName>
+        <strFullName>Innovative Program Solutions (H&amp;M)</strFullName>
+        <strServer>3.147.249.233</strServer>
+        <strDatabase>HM_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>Stoermer Insurance Brokers</strName>
+        <strFullName>Stoermer Insurance Brokers</strFullName>
+        <strServer>3.13.97.152</strServer>
+        <strDatabase>STR_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>Stoermer Insurance Brokers</strName>
+        <strFullName>Stoermer Insurance Brokers</strFullName>
+        <strServer>3.13.97.152</strServer>
+        <strDatabase>STR_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>Insural Insurance Solutions</strName>
+        <strFullName>Insural Insurance Solutions</strFullName>
+        <strServer>3.147.249.233</strServer>
+        <strDatabase>IIS_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>Insural Insurance Solutions</strName>
+        <strFullName>Insural Insurance Solutions</strFullName>
+        <strServer>3.147.249.233</strServer>
+        <strDatabase>IIS_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>WDIS</strName>
+        <strFullName>WDIS</strFullName>
+        <strServer>54.241.233.144</strServer>
+        <strDatabase>WDIS_UPGRADE_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>Lane &amp; Associates</strName>
+        <strFullName>Lane &amp; Associates</strFullName>
+        <strServer>3.19.145.81</strServer>
+        <strDatabase>LANE_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+	<Instance>
+        <flg_active>true</flg_active>
+        <strName>Lane &amp; Associates</strName>
+        <strFullName>Lane &amp; Associates</strFullName>
+        <strServer>3.19.145.81</strServer>
+        <strDatabase>LANE_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>CONCORD</strName>
+        <strFullName>CONCORD</strFullName>
+        <strServer>3.147.134.149</strServer>
+        <strDatabase>UPGRADE_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+	 <Instance>
+        <flg_active>true</flg_active>
+        <strName>IBGreen</strName>
+        <strFullName>IBGreen</strFullName>
+        <strServer>18.223.165.155</strServer>
+        <strDatabase>IBG_UAT_UPGRADE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+	 <Instance>
+        <flg_active>true</flg_active>
+        <strName>RSI</strName>
+        <strFullName>RSI</strFullName>
+        <strServer>3.23.67.93</strServer>
+        <strDatabase>RSI_UAT_UPGRADE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+	 <Instance>
+        <flg_active>true</flg_active>
+        <strName>TIC</strName>
+        <strFullName>TIC</strFullName>
+        <strServer>40.177.35.96</strServer>
+        <strDatabase></strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+	 <Instance>
+        <flg_active>true</flg_active>
+        <strName>Mission UW</strName>
+        <strFullName>Mission UW</strFullName>
+        <strServer>3.148.130.52</strServer>
+        <strDatabase>MUW_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Upgrade</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>Development</strName>
+        <strFullName>Development V2</strFullName>
+        <strServer>192.168.1.6</strServer>
+        <strDatabase>DEV_ALIS_II</strDatabase>
+        <strUserId>login_alis_v2</strUserId>
+        <strPassword>Al2011v2</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>DEV</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>TEST_ALIS_V2</strName>
+        <strFullName>Test V2</strFullName>
+        <strServer>192.168.1.6</strServer>
+        <strDatabase>TEST_ALIS_V2</strDatabase>
+        <strUserId>login_alis_v2</strUserId>
+        <strPassword>Al2011v2</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>TEST</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>PROD_ALIS_V2</strName>
+        <strFullName>Production V2</strFullName>
+        <strServer>192.168.1.6</strServer>
+        <strDatabase>PROD_ALIS_V2</strDatabase>
+        <strUserId>login_alis_v2</strUserId>
+        <strPassword>Al2011v2</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>PROD</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>DEMOW ALIS</strName>
+        <strFullName>DMOW ALIS</strFullName>
+        <strServer>35.170.216.122</strServer>
+        <strDatabase>DEMOW_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Sapphire</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>DEMOW NEW ALIS</strName>
+        <strFullName>DMOW NEW ALIS</strFullName>
+        <strServer>35.170.216.122</strServer>
+        <strDatabase>BC_DEMOW_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>NSM</strName>
+        <strFullName>NSM</strFullName>
+        <strServer>40.114.35.78</strServer>
+        <strDatabase>NSM_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>NSM</strName>
+        <strFullName>NSM (Query Report)</strFullName>
+        <strServer>40.114.35.78</strServer>
+        <strDatabase>NSM_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>B&amp;R NEW</strName>
+        <strFullName>Brown &amp; Riding NEW</strFullName>
+        <strServer>13.56.24.98</strServer>
+        <strDatabase>NEW_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>B&amp;R OLD</strName>
+        <strFullName>Brown &amp; Riding OLD</strFullName>
+        <strServer>13.56.24.98</strServer>
+        <strDatabase>UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>B&amp;R</strName>
+        <strFullName>Brown &amp; Riding</strFullName>
+        <strServer>34.236.252.52</strServer>
+        <strDatabase>LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>NEC</strName>
+        <strFullName>NORTHEAST COVERAGES</strFullName>
+        <strServer>67.55.110.234</strServer>
+        <strDatabase>UAT_ALIS_NEC</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>NEC</strName>
+        <strFullName>NORTHEAST COVERAGES</strFullName>
+        <strServer>67.55.110.234</strServer>
+        <strDatabase>LIVE_ALIS_NEC</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>NECS</strName>
+        <strFullName>NEC Specialty</strFullName>
+        <strServer>34.233.154.64</strServer>
+        <strDatabase>UAT_ALIS_NECSPECIALTY</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>NECS</strName>
+        <strFullName>NEC Specialty</strFullName>
+        <strServer>34.233.154.64</strServer>
+        <strDatabase>LIVE_ALIS_NECSPECIALTY</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>WWFI LA</strName>
+        <strFullName>WWFI LA (VPN)</strFullName>
+        <strServer>172.25.16.27</strServer>
+        <strDatabase>LIVE_ALIS_WWFI</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>WWFI RS</strName>
+        <strFullName>WWFI RS (VPN)</strFullName>
+        <strServer>172.24.16.168</strServer>
+        <strDatabase>LIVE_ALIS_WWFI_SUB</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>WWFI</strName>
+        <strFullName>WWFI (VPN)</strFullName>
+        <strServer>192.168.66.203</strServer>
+        <strDatabase>UAT_ALIS_WWFI</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>LSR</strName>
+        <strFullName>LSR</strFullName>
+        <strServer>3.130.93.179</strServer>
+        <strDatabase>LSR_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>LSR</strName>
+        <strFullName>LSR</strFullName>
+        <strServer>3.130.93.179</strServer>
+        <strDatabase>LSR_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>WESTCAP</strName>
+        <strFullName>WESTCAP (VPN)</strFullName>
+        <strServer>SQL-APPS-01-T</strServer>
+        <strDatabase>WC_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>WESTCAP</strName>
+        <strFullName>WESTCAP (VPN) ALISUser</strFullName>
+        <strServer>SQL-APPS-01</strServer>
+        <strDatabase>WC_LIVE_ALIS</strDatabase>
+        <strUserId>ALISUser</strUserId>
+        <strPassword>NsS0M1KZwog9W</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>WESTCAP</strName>
+        <strFullName>WESTCAP (VPN) ALISDev</strFullName>
+        <strServer>SQL-APPS-01</strServer>
+        <strDatabase>WC_LIVE_ALIS</strDatabase>
+        <strUserId>ALISDev</strUserId>
+        <strPassword>ALISUser</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>PNB</strName>
+        <strFullName>PEARLAND</strFullName>
+        <strServer>18.189.81.173</strServer>
+        <strDatabase>PNB_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>PNB</strName>
+        <strFullName>PEARLAND</strFullName>
+        <strServer>18.189.81.173</strServer>
+        <strDatabase>PNB_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>AUI</strName>
+        <strFullName>AUI</strFullName>
+        <strServer>209.200.48.213</strServer>
+        <strDatabase>UAT_ALIS_AUI</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>AUI</strName>
+        <strFullName>AUI</strFullName>
+        <strServer>209.200.48.213</strServer>
+        <strDatabase>LIVE_ALIS_AUI</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>AMYNTA</strName>
+        <strFullName>AMYNTA</strFullName>
+        <strServer>35.170.40.169</strServer>
+        <strDatabase>AMYNTA_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>AMYNTA</strName>
+        <strFullName>AMYNTA</strFullName>
+        <strServer>35.170.40.169</strServer>
+        <strDatabase>AMYNTA_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>LMP</strName>
+        <strFullName>Lake Murray Partners</strFullName>
+        <strServer>44.212.119.74</strServer>
+        <strDatabase>LMP_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>LMP</strName>
+        <strFullName>Lake Murray Partners</strFullName>
+        <strServer>44.212.119.74</strServer>
+        <strDatabase>LMP_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>false</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>WHG</strName>
+        <strFullName>WHGREENE (Query Report)</strFullName>
+        <strServer>whg-alis-dev</strServer>
+        <strDatabase>WHG_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>WHG</strName>
+        <strFullName>WHGREENE (Query Report)</strFullName>
+        <strServer>whg-alis-be</strServer>
+        <strDatabase>WHG_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>BY</strName>
+        <strFullName>Brownyard (VPN)</strFullName>
+        <strServer>10.0.1.220</strServer>
+        <strDatabase>UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>BY</strName>
+        <strFullName>Brownyard (VPN)</strFullName>
+        <strServer>10.0.1.220</strServer>
+        <strDatabase>LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>TIE</strName>
+        <strFullName>TIE (Query Report)</strFullName>
+        <strServer>192.168.7.12</strServer>
+        <strDatabase>UAT_ALIS_TIE</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>TIE</strName>
+        <strFullName>TIE (Query Report)</strFullName>
+        <strServer>192.168.7.12</strServer>
+        <strDatabase>LIVE_ALIS_TIE</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>C&amp;A</strName>
+        <strFullName>CROUSE AND ASSOCIATES (VPN)</strFullName>
+        <strServer>dc02alisadb01</strServer>
+        <strDatabase>CROUSE_UAT_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>UAT</InstanceType>
+    </Instance>
+    <Instance>
+        <flg_active>true</flg_active>
+        <strName>C&amp;A</strName>
+        <strFullName>CROUSE AND ASSOCIATES (VPN)</strFullName>
+        <strServer>dc02alisadb01</strServer>
+        <strDatabase>CROUSE_LIVE_ALIS</strDatabase>
+        <strUserId>ieng_dev</strUserId>
+        <strPassword>4#,T%['c_]</strPassword>
+        <VpnRequired>true</VpnRequired>
+        <alisVersion>Emerald</alisVersion>
+        <InstanceType>LIVE</InstanceType>
+    </Instance>
+</ArrayOfInstance>

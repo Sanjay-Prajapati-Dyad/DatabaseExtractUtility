@@ -18,6 +18,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using DatabaseExtractUtility.Services;
 
 namespace DatabaseExtractUtility
 {
@@ -65,7 +66,7 @@ namespace DatabaseExtractUtility
             txtPassword.Visibility = Visibility.Visible;
 
             SetEyeIcon(closed: true);
-        }  
+        }
 
         private void txtPassword_PasswordChanged(object sender, RoutedEventArgs e)
         {
@@ -379,15 +380,12 @@ namespace DatabaseExtractUtility
 
                 #region Send Email Code Here
                 clsSendEmail objSend = new clsSendEmail();
-                objSend.TO = "s.prajapati@dyadtech.com";
+                objSend.TO = "s.prajapati@dyadtech.com;mrp.patel@dyadtech.com";
                 switch (Environment.MachineName)
                 {
                     case "MRPPATEL":
                         objSend.CC = "mrp.patel@dyadtech.com";
-                        break;
-                    case "JSPATEL":
-                        objSend.CC = "js.patel@dyadtech.com";
-                        break;
+                        break;                   
                     case "MAPATEL":
                         objSend.CC = "ma.patel@dyadtech.com";
                         break;
@@ -396,6 +394,27 @@ namespace DatabaseExtractUtility
                         break;
                     case "KCHODVADIYA":
                         objSend.CC = "k.chodvadiya@dyadtech.com";
+                        break;
+                    case "BBPRAJAPATI":
+                        objSend.CC = "bb.prajapati@dyadtech.com";
+                        break;
+                    case "RBHUVA":
+                        objSend.CC = "r.bhuva@dyadtech.com";
+                        break;
+                    case "NSADHU":
+                        objSend.CC = "n.sadhu@dyadtech.com";
+                        break;
+                    case "SBHAVNANI":
+                        objSend.CC = "s.bhavnani@dyadtech.com"; 
+                        break;
+                    case "PKURARIYA":
+                        objSend.CC = "p.kurariya@dyadtech.com";
+                        break;
+                    case "DFALDU":
+                        objSend.CC = "d.faldu@dyadtech.com";
+                        break;
+                    case "HPVADHER-LT":
+                        objSend.CC = "hp.vadher@dyadtech.com";
                         break;
                     default:
                         break;
@@ -574,14 +593,11 @@ namespace DatabaseExtractUtility
                 #region Send Email Code Here
 
                 clsSendEmail objSend = new clsSendEmail();
-                objSend.TO = "s.prajapati@dyadtech.com";
+                objSend.TO = "s.prajapati@dyadtech.com;mrp.patel@dyadtech.com";
                 switch (Environment.MachineName)
                 {
                     case "MRPPATEL":
                         objSend.CC = "mrp.patel@dyadtech.com";
-                        break;
-                    case "JSPATEL":
-                        objSend.CC = "js.patel@dyadtech.com";
                         break;
                     case "MAPATEL":
                         objSend.CC = "ma.patel@dyadtech.com";
@@ -591,6 +607,27 @@ namespace DatabaseExtractUtility
                         break;
                     case "KCHODVADIYA":
                         objSend.CC = "k.chodvadiya@dyadtech.com";
+                        break;
+                    case "BBPRAJAPATI":
+                        objSend.CC = "bb.prajapati@dyadtech.com";
+                        break;
+                    case "RBHUVA":
+                        objSend.CC = "r.bhuva@dyadtech.com";
+                        break;
+                    case "NSADHU":
+                        objSend.CC = "n.sadhu@dyadtech.com";
+                        break;
+                    case "SBHAVNANI":
+                        objSend.CC = "s.bhavnani@dyadtech.com";
+                        break;
+                    case "PKURARIYA":
+                        objSend.CC = "p.kurariya@dyadtech.com";
+                        break;
+                    case "DFALDU":
+                        objSend.CC = "d.faldu@dyadtech.com";
+                        break;
+                    case "HPVADHER-LT":
+                        objSend.CC = "hp.vadher@dyadtech.com";
                         break;
                     default:
                         break;
@@ -657,15 +694,15 @@ namespace DatabaseExtractUtility
                 var tasks = new List<Task>();
                 List<Instance> lstInstance = viewModel.Instances.Where(y => viewModel.SelectedALISv.ALISVersionName.ToLower() == y.alisVersion.ToString().ToLower() || viewModel.SelectedALISv.ALISVersionName == "All").OrderBy(x => !x.VpnRequired).ToList();
                 foreach (Instance item in lstInstance)
-                {                                                              
+                {
                     if (item.VpnRequired)
                     {
                         DataRow dr = ds.Tables["Summary"].NewRow();
                         dr["Client Name"] = item.strFullName;
                         dr["Instance Type"] = item.InstanceType;
-                        dr["Build Version"] = item.InstanceType;
-                        dr["Build Version Date"] = item.InstanceType;
-                        dr["URL"] = item.InstanceType;
+                        dr["Build Version"] = item.strBuildVersion;
+                        dr["Build Version Date"] = item.strBuildReleaseDate;
+                        dr["URL"] = item.strURL;
                         ds.Tables["Summary"].Rows.Add(dr);
 
                         continue;
@@ -714,8 +751,16 @@ namespace DatabaseExtractUtility
                                 ds.Tables["Summary"].Rows.Add(dr);
                             }
                         }
-                        catch (Exception)
+                        catch (Exception ex)
                         {
+                            //Set data from instanceDb.xml                            
+                            DataRow dr = ds.Tables["Summary"].NewRow();
+                            dr["Client Name"] = item.strFullName;
+                            dr["Instance Type"] = item.InstanceType;
+                            dr["Build Version"] = item.strBuildVersion;
+                            dr["Build Version Date"] = item.strBuildReleaseDate;
+                            dr["URL"] = item.strURL;
+                            ds.Tables["Summary"].Rows.Add(dr);
                         }
                     })
                     //)
@@ -730,14 +775,11 @@ namespace DatabaseExtractUtility
                 #region Send Email Code Here
 
                 clsSendEmail objSend = new clsSendEmail();
-                objSend.TO = "s.prajapati@dyadtech.com";
+                objSend.TO = "s.prajapati@dyadtech.com;mrp.patel@dyadtech.com";
                 switch (Environment.MachineName)
                 {
                     case "MRPPATEL":
                         objSend.CC = "mrp.patel@dyadtech.com";
-                        break;
-                    case "JSPATEL":
-                        objSend.CC = "js.patel@dyadtech.com";
                         break;
                     case "MAPATEL":
                         objSend.CC = "ma.patel@dyadtech.com";
@@ -748,8 +790,26 @@ namespace DatabaseExtractUtility
                     case "KCHODVADIYA":
                         objSend.CC = "k.chodvadiya@dyadtech.com";
                         break;
-                    case "JRPATEL":
-                        objSend.CC = "alisdb@dyadtech.com";
+                    case "BBPRAJAPATI":
+                        objSend.CC = "bb.prajapati@dyadtech.com";
+                        break;
+                    case "RBHUVA":
+                        objSend.CC = "r.bhuva@dyadtech.com";
+                        break;
+                    case "NSADHU":
+                        objSend.CC = "n.sadhu@dyadtech.com";
+                        break;
+                    case "SBHAVNANI":
+                        objSend.CC = "s.bhavnani@dyadtech.com";
+                        break;
+                    case "PKURARIYA":
+                        objSend.CC = "p.kurariya@dyadtech.com";
+                        break;
+                    case "DFALDU":
+                        objSend.CC = "d.faldu@dyadtech.com";
+                        break;
+                    case "HPVADHER-LT":
+                        objSend.CC = "hp.vadher@dyadtech.com";
                         break;
                     default:
                         break;
@@ -798,8 +858,8 @@ namespace DatabaseExtractUtility
 
         private void btnNSMQR_Click(object sender, RoutedEventArgs e)
         {
-            string uri = "aliscwp:Alis%3d%2fgNS5e27CQldW%2bAuQWdwD2GIBzQcknYr0NRTSO%2be%2fvQ4hZ0jVQtne9m404zVXnJmAk%2fqS43rJ0ZxJoezPrDH9vzH4XZfqkmTWKHOF1Kt8zxa3kxThVTs1s0h%2bp75ROtxrlv10Sl18kJ6X%2fJF%2fI3xgJzf4DdKlGVPONY9S2C%2bWf%2f2DtnX7qnTmMDbaG%2f0yXDqICmqhWyRBXyXjEftuDC%2bx%2bMEJcXm4fDYtIaxaMj3yOZArpezcId9V8gyT5pPiTBgFVYzTjjJHl6Wu1pASUqf22eRwwx86vWelj2f6Ivod22uhYrEYI8%2fWVhDyh%2fFSDK64CwCZDdKUOWkwieH%2fiqRZs9phiFKFz%2fR92Jsc8NKTBAp6wBg4ejR2V7bLLWfPIIsD5N3DfjTQsGpQhoISLvAHimXFn232eny0XwEj5QiUge1piFvO7rlwX3ViVyF0IQ5cLZ3vvSkz%2fBfEFv40Xs99aViplXUX6nEduyBp9Z7t6WGrDeepkZ4X3nmbFnqneUpxQ%2fP2xKhu8FXT2MasW3%2bscG6S7HK1HXgF%2b%2f6TiahXowBOwkMHIx2VsfnXFixHfMt5icTFTakzDsS1FWpJcCSxpEqdWhm9dR5X6ukrw1Z1cUw4h2N20FoGGsl0HlPI0%2bcz35jVtkf2MLzf5XGoCk6161yVpwK2GnoVvD%2bif%2fwd0U%3d";
-            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); 
+            string uri = "aliscwp:Alis%3dQT4%2bLAveSFj8XvDiLHOo%2fuw29JMHMZ7%2bY%2feNgv9uyRwkCGCEvUfUYQY5%2bG7s4EMmr99uCL8WU5f%2fdQxAXFweL7%2bwNuGz4Kv7DiZgYbHjHiSU%2bKIHronz7F9yIP%2fJcFU8FYNvaFi1VGuWaNfOZZPgE%2byAjoOCjjXs53dLKEIw45MUZPgCMQtlqSbZ%2f%2fliDeWxNix0J%2fK0%2fv4s%2fppb0mSlxtFY4mqk2Iy7UkC9oRPCD2BJhWr7BPiluecS1HXLk85wrxBDU6sQ%2f3zvimjjYgmVLmHeRjYH4UNzCmuMyhb9Sfgxs9ZPhLOMKsRnAOjJiqjp20W6iu%2fifX3DCvVjSUZ18Rcuav3e7l8tdfX0fGOhjNLdQRfZIoj3Np75ijDYy5yM66QWw0WKbuJG5buupclwFunWuykEKAHSrNsEBjqGfLi%2b54a0h%2f8xSyEsu0vym2FfvchfJ10O4DcCTyzTaujbiyZL4j%2baO3o5o%2bYeX3DBOXPLRq75yWWzeUU%2bUFtiBy%2bitRqhcqDVgkPrJWJFM%2b2xC5OF5yVQTo1VmrCJ97wIbVQuIJ4ay4nxGq1OAsK7JYTMqi5ef6%2b1Z3bcRLitrI6Wj27UxgPmGdIcKbiueLUY5OWdE3QuF3xcX8cDmFdixhAykWaS3jbHPow16wm3yjbCVvlD2%2bWIpXQeGAWY6oTPd34%3d";
+            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
         }
 
         private void btnTIEQR_Click(object sender, RoutedEventArgs e)
@@ -808,17 +868,206 @@ namespace DatabaseExtractUtility
             Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
 
         }
-
-        private void btnWHGQR_Click(object sender, RoutedEventArgs e)
-        {
-            string uri = "aliscwp:Alis%3dyZWHlnH5H%2fiCWsZSGDGK5LWMmtRG7vOQGvB7fSOWx99RVi4AyvtBOjYDFjmvt366rhfdKa2fyoOwWykSbJktzxNAwTKIQjQz1cSu5Dyr72RRJWvmWBAQzDodRL2lclIUk9ofdA2EZYrm9gHdYkVYux3YfjnzU1Ozv2WlybgOY4J7xAFRngfMOFK%2fhQcN6qjJyb6KFF1GplSjL02rXJsg4Jhkw%2bFjglvbUp%2fwPxdw11vQ9qJ66ixiL2v4l%2btVofx4tSpRyC4U29Ne%2b5kQlLNGRyucqRjPyOWNWEOx9HF2RcZyXAp0OYTDgFWWQ034ug7ViQ4aqM%2bappS73fFudstd68DuRCDaX3vcaJ4SMULqYoIyTnt0yxpvWVzZiwgVGi0v4N1vwlRdlJuenDHTUO9zL%2fqzae78%2b0mgedbG3RC4UaQBohQ%2bJaTSM4j%2fVKtMO2gRujOj9ms%2fuItnTr6zSFB4eUAgDCNOWOkqQSgrhN4WtJmQJlJRx7Xi40xx%2fNUnTB02h%2bekholyJcchl1ABvNdTC95UvkT5%2bK3rMzHDt4fhswP%2fiJbGxWw2fwbLgTDOF8hVnphJMnVDvLETVeAx1aUNY5mJM%2fjJxWaut0nTriHyaL0NIszDwPp%2bfFiZzElHT1OmBESPF73Jj98YXP2lTIsbgQ%3d%3d";
-            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
-        }
+      
 
         private void btnWestcapQR_Click(object sender, RoutedEventArgs e)
         {
             string uri = "aliscwp:Alis%3dQT4%2bLAveSFj8XvDiLHOo%2fnHu8pf3xlSUJwW34WsosGfMkOtKUDF5Rwh5cZlarZHpLHrv0ZlPBhWdwLT5WXmyXwg1xh0AVrYZbwteO57FWWWgokwCG5wU2R6BhXDM0ecsaOkHDQAzly9fkff4Ia%2fhQ3%2f2NRV0lsXZA%2fB5YiRCKzuIs87tHcSniF%2fYK1d7gszzJhIBOq1Df60dFErTfvvVlVRWfQ02CBjShSrBQzkpcDVXvFpcYqpVdslB76ImWbMlQGW%2bGJSpbOTNm9IAVMYPmeaQOPaSWz2nHnD%2bHVLwDOQeWN%2bySdS6sU9Tqxvt0Q6m5jpI8jtntCrXnzm96gKK2M1u4rJNclL0pWN6Tp4EE1Wvma7vdOs%2bID0yoV%2bdEzBaH5KCUHBTdF2wDs%2bx%2buoupiPXk4DO6AAo%2f29Td8r4fyM%2bwpLND8m7jlRm2NGQ2uuadhBwaF36jvPJq%2b%2bOqwHugTj9nbIA2rad5%2fo%2b%2bz%2bhBIccxh8UVT5TVzo5ahj%2f52msllUbmL52%2fHg3Y34d6beUlZoNj8gzC7kaQzxzs%2bizrnQIKLlr%2f67DngoIxtcYAbNVUEeawAe%2fGr9ShDJiJ6dXB9DVeNpcRjH6rh8J%2bx8xbHgzjWciwpoymSKPJNYMVJZjf49bpAKtWO%2bqIKIFqO0qiQ%3d%3d";
             Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
         }
+
+        // Utility to normalize strings for comparison
+        private string Normalize(string s)
+        {
+            return System.Net.WebUtility.HtmlDecode(s ?? "").Trim();
+        }
+        // Add handler for Upload Excel button
+        private void btnUploadExcel_Click(object sender, RoutedEventArgs e)
+        {
+            var openFileDialog = new Microsoft.Win32.OpenFileDialog();
+            openFileDialog.Filter = "Excel Files (*.xlsx;*.xls)|*.xlsx;*.xls";
+            if (openFileDialog.ShowDialog() == true)
+            {
+                string excelPath = openFileDialog.FileName;
+                try
+                {
+                    var workbook = new Aspose.Cells.Workbook(excelPath);
+                    var worksheet = workbook.Worksheets[0];
+                    var cells = worksheet.Cells;
+                    int rowCount = cells.MaxDataRow;
+                    int colCount = cells.MaxDataColumn;
+
+                    // Find column indices by header name
+                    int idxClientName = -1, idxInstanceType = -1, idxBuildVersion = -1, idxBuildVersionDate = -1, idxURL = -1;
+                    for (int c = 0; c <= colCount; c++)
+                    {
+                        string header = cells[0, c].StringValue.Trim();
+                        if (header.Equals("Client Name", StringComparison.OrdinalIgnoreCase)) idxClientName = c;
+                        else if (header.Equals("Instance Type", StringComparison.OrdinalIgnoreCase)) idxInstanceType = c;
+                        else if (header.Equals("Build Version", StringComparison.OrdinalIgnoreCase)) idxBuildVersion = c;
+                        else if (header.Equals("Build Version Date", StringComparison.OrdinalIgnoreCase)) idxBuildVersionDate = c;
+                        else if (header.Equals("URL", StringComparison.OrdinalIgnoreCase)) idxURL = c;
+                    }
+                    if (idxClientName == -1 || idxInstanceType == -1 || idxBuildVersion == -1 || idxBuildVersionDate == -1 || idxURL == -1)
+                    {
+                        MessageBox.Show($"Excel file missing required columns.\nFound: ClientName={idxClientName}, InstanceType={idxInstanceType}, BuildVersion={idxBuildVersion}, BuildVersionDate={idxBuildVersionDate}, URL={idxURL}");
+                        return;
+                    }
+
+                    // Use the same file path as InstanceDataService (external location)
+                    string dbPath = InstanceDataService.Instance.FilePath;
+                    if (!System.IO.File.Exists(dbPath))
+                    {
+                        MessageBox.Show($"InstanceDB.xml not found at:\n{dbPath}");
+                        return;
+                    }
+
+                    var xmlDoc = new System.Xml.XmlDocument();
+                    xmlDoc.Load(dbPath);
+
+                    int totalProcessed = 0;
+                    int matchedCount = 0;
+                    int updatedCount = 0;
+                    StringBuilder logBuilder = new StringBuilder();
+
+                    var instanceNodes = xmlDoc.GetElementsByTagName("Instance");
+
+                    for (int r = 1; r <= rowCount; r++)
+                    {
+                        string clientName = cells[r, idxClientName].StringValue.Trim();
+                        string instanceType = cells[r, idxInstanceType].StringValue.Trim();
+                        string buildVersion = cells[r, idxBuildVersion].StringValue.Trim();
+                        string buildVersionDate = cells[r, idxBuildVersionDate].StringValue.Trim();
+                        string url = cells[r, idxURL].StringValue.Trim();
+
+                        if (string.IsNullOrEmpty(clientName)) continue;
+                        totalProcessed++;
+
+                        // Find matching instance in XML by comparing BOTH strFullName AND InstanceType
+                        System.Xml.XmlNode matchedInstance = null;
+                        foreach (System.Xml.XmlNode instanceNode in instanceNodes)
+                        {
+                            var fullNameNode = instanceNode.SelectSingleNode("strFullName");
+                            var instanceTypeNode = instanceNode.SelectSingleNode("InstanceType");
+
+                            if (fullNameNode != null && instanceTypeNode != null)
+                            {
+                                string xmlName = Normalize(fullNameNode.InnerText);
+                                string excelName = Normalize(clientName);
+                                string xmlType = Normalize(instanceTypeNode.InnerText);
+                                string excelType = Normalize(instanceType);
+
+                                if (string.Equals(xmlName, excelName, StringComparison.OrdinalIgnoreCase) &&
+                                    string.Equals(xmlType, excelType, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    matchedInstance = instanceNode;
+                                    matchedCount++;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (matchedInstance != null)
+                        {
+                            bool instanceChanged = false;
+                            List<string> changes = new List<string>();
+
+                            // Helper to update a field and track changes
+                            Action<string, string> updateField = (field, newValue) =>
+                            {
+                                var node = matchedInstance.SelectSingleNode(field);
+                                if (node != null)
+                                {
+                                    string oldValue = Normalize(node.InnerText);
+                                    string normalizedNew = Normalize(newValue);
+                                    if (!string.Equals(oldValue, normalizedNew, StringComparison.Ordinal))
+                                    {
+                                        node.InnerText = newValue;
+                                        changes.Add($"{field}: '{oldValue}' → '{normalizedNew}'");
+                                        instanceChanged = true;
+                                    }
+                                }
+                            };
+
+                            updateField("InstanceType", instanceType);
+                            updateField("strBuildVersion", buildVersion);
+                            updateField("strBuildReleaseDate", buildVersionDate);
+                            updateField("strURL", url);
+
+                            if (instanceChanged)
+                            {
+                                updatedCount++;
+                                logBuilder.AppendLine($"✓ Updated '{clientName}' ({instanceType}): {string.Join(", ", changes)}");
+                            }
+                        }
+                        else
+                        {
+                            logBuilder.AppendLine($"✗ No match found for: '{clientName}' ({instanceType})");
+                        }
+                    }
+
+                    if (updatedCount > 0)
+                    {
+                        try
+                        {
+                            // Save with UTF-8 encoding to preserve formatting
+                            System.Xml.XmlWriterSettings settings = new System.Xml.XmlWriterSettings
+                            {
+                                Indent = true,
+                                IndentChars = "    ",
+                                Encoding = new System.Text.UTF8Encoding(false),
+                                OmitXmlDeclaration = false
+                            };
+
+                            using (System.Xml.XmlWriter writer = System.Xml.XmlWriter.Create(dbPath, settings))
+                            {
+                                xmlDoc.Save(writer);
+                            }
+
+                            // Verify the file was actually updated
+                            System.IO.FileInfo fileInfo = new System.IO.FileInfo(dbPath);
+                            DateTime saveTime = fileInfo.LastWriteTime;
+
+                            MessageBox.Show($"Successfully updated {updatedCount} of {matchedCount} matched instances.\n\n" +
+                                          $"File saved to:\n{dbPath}\n\n" +
+                                          $"Last modified: {saveTime:yyyy-MM-dd HH:mm:ss}\n\n" +
+                                          $"Details:\n{logBuilder.ToString()}",
+                                "Update Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+
+                            // Optionally open the file location
+                            //if (MessageBox.Show("Would you like to open the file location?", "Open File?",
+                            //    MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                            //{
+                            //    Process.Start("explorer.exe", $"/select,\"{dbPath}\"");
+                            //}
+                        }
+                        catch (System.UnauthorizedAccessException uae)
+                        {
+                            MessageBox.Show($"Permission denied when saving file:\n{dbPath}\n\nError: {uae.Message}\n\n" +
+                                          "Try running the application as administrator or check file permissions.",
+                                "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        }
+                        catch (System.IO.IOException ioe)
+                        {
+                            MessageBox.Show($"File I/O error when saving:\n{dbPath}\n\nError: {ioe.Message}\n\n" +
+                                          "The file might be open in another application.",
+                                "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        }
+                    }
+                    else
+                    {
+                        MessageBox.Show($"No changes detected.\n\nProcessed: {totalProcessed} rows\nMatched: {matchedCount} instances\nUpdated: 0\n\n" +
+                                      $"Checked file: {dbPath}\n\n{logBuilder.ToString()}",
+                            "No Updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Error processing Excel:\n{ex.Message}\n\nStack trace:\n{ex.StackTrace}",
+                        "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+
     }
 }

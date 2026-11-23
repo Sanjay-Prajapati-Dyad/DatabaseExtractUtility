@@ -11,6 +11,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Xml.Serialization;
+using DatabaseExtractUtility.Services;
 
 namespace DatabaseExtractUtility
 {
@@ -31,6 +32,13 @@ namespace DatabaseExtractUtility
         {
             get { return $"{strFullName} - {InstanceType}"; }
         }
+
+        public string strURL { get; set; }
+        public string strIMName { get; set; }
+        public string strCredentials { get; set; }
+        public string strBuildVersion { get; set; }
+        public string strBuildReleaseDate { get; set; }
+
     }
 
     public class TableType
@@ -43,7 +51,7 @@ namespace DatabaseExtractUtility
     {
         Emerald,
         Sapphire,
-        Upgrade
+        DX
     }
 
     public class ALISV
@@ -64,12 +72,20 @@ namespace DatabaseExtractUtility
         private bool _isLoading;
         private bool _isExcludeUAT;
         private bool _HasRights;
+        private bool _CredentialHasRights;
         private bool _IsUpgradeProject;
+        private bool _CanUploadExcel;
         private string _ALISUpgradeURL;
 
         public MainWindowViewModel()
         {
             this.PropertyChanged += MainWindowViewModel_PropertyChanged;
+
+            // Subscribe to InstanceDataService events for auto-reload
+            var instanceService = InstanceDataService.Instance;
+            instanceService.InstancesReloaded += OnInstancesReloaded;
+            instanceService.LoadError += OnInstancesLoadError;
+
             BindALISv();
             BindInstances();
             BindTableTypes();
@@ -79,11 +95,23 @@ namespace DatabaseExtractUtility
             //SelectedInstance = Instances.Where(x => x.strName == "Development").FirstOrDefault();
             //IsLoading = true;
             IsExcludeUAT = true;
-            HasRights = 
+            HasRights =
                 Environment.MachineName == "SPRAJAPATI" || Environment.MachineName == "MRPPATEL" || Environment.MachineName == "RBHUVA"
                  || Environment.MachineName == "BSHINGALA" || Environment.MachineName == "KCHODVADIYA" || Environment.MachineName == "SBHAVNANI"
-                 || Environment.MachineName == "NSADHU" || Environment.MachineName == "BBPRAJAPATI" || Environment.MachineName == "PKURARIYA"
-                 || Environment.MachineName == "DFALDU" || Environment.MachineName == "HPVADHER-LT";
+                 || Environment.MachineName == "NSADHU" || Environment.MachineName == "BBPRAJAPATI"
+                 || Environment.MachineName == "DFALDU" || Environment.MachineName == "HPVADHER-LT" || Environment.MachineName == "AMAKADIA";
+
+            CredentialHasRights = Environment.MachineName == "SPRAJAPATI" || Environment.MachineName == "MRPPATEL" || Environment.MachineName == "RBHUVA"
+                 || Environment.MachineName == "BSHINGALA" || Environment.MachineName == "KCHODVADIYA" || Environment.MachineName == "SBHAVNANI"
+                 || Environment.MachineName == "NSADHU" || Environment.MachineName == "BBPRAJAPATI"
+
+                 || Environment.MachineName == "VMPARMAR" || Environment.MachineName == "SSURYAWANSHI" || Environment.MachineName == "CTHAKKAR"
+                 || Environment.MachineName == "PDHOKIYA" || Environment.MachineName == "HMODI" || Environment.MachineName == "DRAJ"
+
+                 || Environment.MachineName == "HPVADHER-LT";
+
+
+            CanUploadExcel = Environment.MachineName == "SPRAJAPATI" || Environment.MachineName == "BBPRAJAPATI";
         }
 
         private void MainWindowViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -108,7 +136,7 @@ namespace DatabaseExtractUtility
                                 }
                                 SelectedInstance = Instances.FirstOrDefault();
 
-                                IsUpgradeProject = (_selectedAlisv.ALISVersionName.ToLower() == "upgrade");
+                                IsUpgradeProject = (_selectedAlisv.ALISVersionName.ToLower() == "dx");
 
                                 //GetALISUpgradeURL();
                             }
@@ -135,7 +163,7 @@ namespace DatabaseExtractUtility
             try
             {
                 ALISUpgradeURL = "";
-                if (SelectedALISv.ALISVersionName.ToLower() == "upgrade")
+                if (SelectedALISv.ALISVersionName.ToLower() == "dx")
                 {
                     string strSQL = @"SELECT PivotTable.BUILDVERSION,PivotTable.BUILDVERSIONDATE,PivotTable.BaseUrl
                                 FROM (
@@ -154,35 +182,84 @@ namespace DatabaseExtractUtility
                                              ";Password=" + SelectedInstance.strPassword.Trim() +
                                              ";persist security info=False;packet size=4096;MultipleActiveResultSets=true";
 
-                    using (SqlConnection sqlConnection = new SqlConnection())
+                    try
                     {
-                        DataTable dt = new DataTable();
-                        sqlConnection.ConnectionString = _connALIS;
-                        sqlConnection.Open();
-                        SqlCommand sqlCommand = new SqlCommand(strSQL, sqlConnection);
-                        sqlCommand.CommandType = CommandType.Text;
-                        SqlDataAdapter sqlAdapter = new SqlDataAdapter(sqlCommand);
-                        sqlAdapter.Fill(dt);
-                        sqlConnection.Close();
-                        sqlConnection.Dispose();
-                        sqlCommand.Dispose();
-                        sqlAdapter.Dispose();
-
-                        if (dt == null)
+                        using (SqlConnection sqlConnection = new SqlConnection())
                         {
-                            dt = new DataTable();
-                        }
+                            DataTable dt = new DataTable();
+                            sqlConnection.ConnectionString = _connALIS;
+                            sqlConnection.Open();
+                            SqlCommand sqlCommand = new SqlCommand(strSQL, sqlConnection);
+                            sqlCommand.CommandType = CommandType.Text;
+                            SqlDataAdapter sqlAdapter = new SqlDataAdapter(sqlCommand);
+                            sqlAdapter.Fill(dt);
+                            sqlConnection.Close();
+                            sqlConnection.Dispose();
+                            sqlCommand.Dispose();
+                            sqlAdapter.Dispose();
 
-                        ALISUpgradeURL = dt.Rows[0]["BaseUrl"].ToString();
+                            if (dt == null)
+                            {
+                                dt = new DataTable();
+                            }
+
+                            if (dt.Rows.Count > 0 && dt.Rows[0]["BaseUrl"] != DBNull.Value)
+                            {
+                                ALISUpgradeURL = dt.Rows[0]["BaseUrl"].ToString();
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // If permission denied or any error, fallback to strURL
+                        if (string.IsNullOrEmpty(ALISUpgradeURL) && SelectedInstance != null)
+                        {
+                            ALISUpgradeURL = SelectedInstance.strURL;
+                        }
+                    }
+
+                    if (string.IsNullOrEmpty(ALISUpgradeURL) && SelectedInstance != null)
+                    {
+                        ALISUpgradeURL = SelectedInstance.strURL;
+                    }
+
+                    if (!string.IsNullOrEmpty(ALISUpgradeURL))
+                    {
                         Process.Start(new ProcessStartInfo(ALISUpgradeURL) { UseShellExecute = true });
                     }
 
                     //ALISUpgradeURL
                 }
+                else if (SelectedALISv.ALISVersionName.ToLower() == "sapphire")
+                {
+                    if (string.IsNullOrEmpty(ALISUpgradeURL) && SelectedInstance != null)
+                    {
+                        ALISUpgradeURL = SelectedInstance.strURL;
+                    }
+
+                    if (!string.IsNullOrEmpty(ALISUpgradeURL))
+                    {
+                        Process.Start(new ProcessStartInfo(ALISUpgradeURL) { UseShellExecute = true });
+                    }
+                }
+                else if (SelectedALISv.ALISVersionName.ToLower() == "emerald")
+                {
+                    if (string.IsNullOrEmpty(ALISUpgradeURL) && SelectedInstance != null)
+                    {
+                        ALISUpgradeURL = SelectedInstance.strURL;
+                    }
+
+                    if (!string.IsNullOrEmpty(ALISUpgradeURL))
+                    {
+                        Process.Start(new ProcessStartInfo(ALISUpgradeURL) { UseShellExecute = true });
+                    }
+                }
             }
             catch (Exception ex)
             {
-
+                MessageBox.Show($"URL not found: Please ask admin to add URL", "Reload Error",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+                this.IsLoading = false;
             }
             finally
             {
@@ -195,7 +272,7 @@ namespace DatabaseExtractUtility
             ALISv = new ObservableCollection<ALISV>();
             ALISv.Add(new ALISV() { ALISVersionName = "Emerald" });
             ALISv.Add(new ALISV() { ALISVersionName = "Sapphire" });
-            ALISv.Add(new ALISV() { ALISVersionName = "Upgrade" });
+            ALISv.Add(new ALISV() { ALISVersionName = "DX" });
             ALISv.Add(new ALISV() { ALISVersionName = "All" });
             SelectedALISv = ALISv.Where(x => x.ALISVersionName == "Emerald").FirstOrDefault();
         }
@@ -210,9 +287,11 @@ namespace DatabaseExtractUtility
 
         private void BindInstances()
         {
-            AllInstances = new ObservableCollection<Instance>();
-            string strFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "InstanceDB.txt");
-            AllInstances = DeserializeFromXmlFile<ObservableCollection<Instance>>(strFilePath);
+            // Load instances from the InstanceDataService (external file with auto-reload)
+            var instanceService = InstanceDataService.Instance;
+            var loadedInstances = instanceService.GetInstances();
+
+            AllInstances = new ObservableCollection<Instance>(loadedInstances);
 
             Instances = new ObservableCollection<Instance>(
                 AllInstances.Where(x => x.alisVersion.ToString().ToLower() == SelectedALISv.ALISVersionName.ToLower())
@@ -461,6 +540,31 @@ namespace DatabaseExtractUtility
                 }
             }
         }
+        public bool CredentialHasRights
+        {
+            get { return _CredentialHasRights; }
+            set
+            {
+                if (_CredentialHasRights != value)
+                {
+                    _CredentialHasRights = value;
+                    OnPropertyChanged(nameof(CredentialHasRights));
+                }
+            }
+        }
+        
+        public bool CanUploadExcel
+        {
+            get { return _CanUploadExcel; }
+            set
+            {
+                if (_CanUploadExcel != value)
+                {
+                    _CanUploadExcel = value;
+                    OnPropertyChanged(nameof(CanUploadExcel));
+                }
+            }
+        }
 
         public bool IsUpgradeProject
         {
@@ -499,6 +603,87 @@ namespace DatabaseExtractUtility
                     OnPropertyChanged(nameof(IsExcludeUAT));
                 }
             }
+        }
+
+        /// <summary>
+        /// Event handler for when InstanceDB.xml is automatically reloaded
+        /// </summary>
+        private void OnInstancesReloaded(object sender, InstancesLoadedEventArgs e)
+        {
+            try
+            {
+                Debug.WriteLine($"[InstanceDataService] Reloaded {e.Count} instances at {e.LoadTime:HH:mm:ss}");
+
+                // Reload the instances from the service
+                var instanceService = InstanceDataService.Instance;
+                var loadedInstances = instanceService.GetInstances();
+
+                // Remember the currently selected instance to try to restore it
+                var previousInstanceName = SelectedInstance?.strFullName;
+                var previousInstanceType = SelectedInstance?.InstanceType;
+
+                // Update AllInstances
+                AllInstances = new ObservableCollection<Instance>(loadedInstances);
+
+                // Reapply the ALIS version filter
+                if (SelectedALISv != null)
+                {
+                    if (SelectedALISv.ALISVersionName.ToLower() == "all")
+                    {
+                        Instances = new ObservableCollection<Instance>(AllInstances);
+                    }
+                    else
+                    {
+                        Instances = new ObservableCollection<Instance>(
+                            AllInstances.Where(x => x.alisVersion.ToString().ToLower() == SelectedALISv.ALISVersionName.ToLower())
+                        );
+                    }
+                }
+
+                // Try to restore the previously selected instance
+                if (!string.IsNullOrEmpty(previousInstanceName))
+                {
+                    var previousInstance = Instances.FirstOrDefault(i =>
+                        i.strFullName == previousInstanceName &&
+                        i.InstanceType == previousInstanceType);
+
+                    if (previousInstance != null)
+                    {
+                        SelectedInstance = previousInstance;
+                    }
+                    else
+                    {
+                        SelectedInstance = Instances.FirstOrDefault();
+                    }
+                }
+                else
+                {
+                    SelectedInstance = Instances.FirstOrDefault();
+                }
+
+                // Optional: Show a notification that data was reloaded
+                // MessageBox.Show($"Instance data reloaded: {e.Count} instances", "Data Updated", 
+                //     MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[InstanceDataService] Error handling reload: {ex.Message}");
+                MessageBox.Show($"Error reloading instance data: {ex.Message}", "Reload Error",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        /// <summary>
+        /// Event handler for when there's an error loading InstanceDB.xml
+        /// </summary>
+        private void OnInstancesLoadError(object sender, InstancesLoadErrorEventArgs e)
+        {
+            Debug.WriteLine($"[InstanceDataService] Load error: {e.Exception.Message}");
+            Debug.WriteLine($"[InstanceDataService] File path: {e.FilePath}");
+
+            // Optional: Show error to user
+            // MessageBox.Show($"Error loading instance data from:{Environment.NewLine}{e.FilePath}{Environment.NewLine}{Environment.NewLine}Error: {e.Exception.Message}", 
+            //     "Instance Data Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
 
 

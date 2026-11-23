@@ -1,0 +1,309 @@
+using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Xml.Serialization;
+
+namespace DatabaseExtractUtility.Services
+{
+    /// <summary>
+    /// Singleton service that loads and monitors InstanceDB.xml from an external location.
+    /// Automatically reloads when the file changes.
+    /// </summary>
+    public sealed class InstanceDataService : IDisposable
+    {
+        private static readonly Lazy<InstanceDataService> _instance =
+            new Lazy<InstanceDataService>(() => new InstanceDataService());
+
+        private readonly object _lock = new object();
+        private readonly string _filePath;
+        private FileSystemWatcher _watcher;
+        private Timer _reloadTimer;
+        private List<Instance> _instances;
+        private DateTime _lastLoadTime;
+        private bool _isDisposed;
+
+        /// <summary>
+        /// Event raised when instance data is successfully reloaded
+        /// </summary>
+        public event EventHandler<InstancesLoadedEventArgs> InstancesReloaded;
+
+        /// <summary>
+        /// Event raised when an error occurs loading the file
+        /// </summary>
+        public event EventHandler<InstancesLoadErrorEventArgs> LoadError;
+
+        private InstanceDataService()
+        {
+            // Read file path from App.config
+            _filePath = ConfigurationManager.AppSettings["InstanceDbPath"];
+
+            if (string.IsNullOrWhiteSpace(_filePath))
+            {
+                // Fallback to legacy location if not configured
+                _filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "InstanceDB.xml");
+            }
+
+            // Expand environment variables if present (e.g., %USERPROFILE%)
+            _filePath = Environment.ExpandEnvironmentVariables(_filePath);
+
+            _instances = new List<Instance>();
+
+            // Initial load
+            LoadInstances();
+
+            // Setup file monitoring
+            InitializeFileWatcher();
+        }
+
+        public static InstanceDataService Instance => _instance.Value;
+
+        /// <summary>
+        /// Gets the current file path being monitored
+        /// </summary>
+        public string FilePath => _filePath;
+
+        /// <summary>
+        /// Gets the last successful load time
+        /// </summary>
+        public DateTime LastLoadTime => _lastLoadTime;
+
+        /// <summary>
+        /// Gets a thread-safe copy of all instances
+        /// </summary>
+        public List<Instance> GetInstances()
+        {
+            lock (_lock)
+            {
+                return _instances.ToList();
+            }
+        }
+
+        /// <summary>
+        /// Gets instances filtered by active flag
+        /// </summary>
+        public List<Instance> GetActiveInstances()
+        {
+            lock (_lock)
+            {
+                return _instances.Where(i => i.flg_active).ToList();
+            }
+        }
+
+        /// <summary>
+        /// Gets instances filtered by ALIS version
+        /// </summary>
+        public List<Instance> GetInstancesByVersion(ALISVersion version)
+        {
+            lock (_lock)
+            {
+                return _instances.Where(i => i.alisVersion == version).ToList();
+            }
+        }
+
+        /// <summary>
+        /// Forces an immediate reload of the instance data
+        /// </summary>
+        public void ReloadInstances()
+        {
+            LoadInstances();
+        }
+
+        private void InitializeFileWatcher()
+        {
+            try
+            {
+                string directory = Path.GetDirectoryName(_filePath);
+                string fileName = Path.GetFileName(_filePath);
+
+                if (!Directory.Exists(directory))
+                {
+                    OnLoadError(new Exception($"Directory does not exist: {directory}"));
+                    return;
+                }
+
+                _watcher = new FileSystemWatcher(directory, fileName)
+                {
+                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
+                    EnableRaisingEvents = true
+                };
+
+                _watcher.Changed += OnFileChanged;
+                _watcher.Created += OnFileChanged;
+                _watcher.Renamed += OnFileRenamed;
+                _watcher.Error += OnWatcherError;
+            }
+            catch (Exception ex)
+            {
+                OnLoadError(ex);
+            }
+        }
+
+        private void OnFileChanged(object sender, FileSystemEventArgs e)
+        {
+            // Use a timer to debounce multiple file change events
+            // (editors often trigger multiple events for a single save)
+            lock (_lock)
+            {
+                _reloadTimer?.Dispose();
+                _reloadTimer = new Timer(state => LoadInstances(), null, 500, Timeout.Infinite);
+            }
+        }
+
+        private void OnFileRenamed(object sender, RenamedEventArgs e)
+        {
+            if (e.Name.Equals(Path.GetFileName(_filePath), StringComparison.OrdinalIgnoreCase))
+            {
+                OnFileChanged(sender, e);
+            }
+        }
+
+        private void OnWatcherError(object sender, ErrorEventArgs e)
+        {
+            OnLoadError(e.GetException());
+
+            // Try to restart the watcher
+            try
+            {
+                _watcher?.Dispose();
+                InitializeFileWatcher();
+            }
+            catch (Exception ex)
+            {
+                OnLoadError(ex);
+            }
+        }
+
+        private void LoadInstances()
+        {
+            if (_isDisposed) return;
+
+            try
+            {
+                if (!File.Exists(_filePath))
+                {
+                    OnLoadError(new FileNotFoundException($"InstanceDB.xml not found at: {_filePath}"));
+                    return;
+                }
+
+                List<Instance> newInstances = null;
+                int retryCount = 0;
+                const int maxRetries = 3;
+
+                // Retry logic for file locking issues
+                while (retryCount < maxRetries)
+                {
+                    try
+                    {
+                        using (FileStream fs = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                        {
+                            XmlSerializer serializer = new XmlSerializer(typeof(ArrayOfInstance));
+                            var result = (ArrayOfInstance)serializer.Deserialize(fs);
+                            newInstances = result?.Instance ?? new List<Instance>();
+                        }
+                        break; // Success
+                    }
+                    catch (IOException) when (retryCount < maxRetries - 1)
+                    {
+                        // File might be locked, wait and retry
+                        retryCount++;
+                        Thread.Sleep(200);
+                    }
+                }
+
+                if (newInstances != null)
+                {
+                    lock (_lock)
+                    {
+                        _instances = newInstances;
+                        _lastLoadTime = DateTime.Now;
+                    }
+
+                    OnInstancesReloaded(newInstances.Count);
+                }
+            }
+            catch (Exception ex)
+            {
+                OnLoadError(ex);
+            }
+        }
+
+        private void OnInstancesReloaded(int count)
+        {
+            var handler = InstancesReloaded;
+            if (handler != null)
+            {
+                // Invoke on UI thread if needed
+                Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+                {
+                    handler.Invoke(this, new InstancesLoadedEventArgs(count, _lastLoadTime));
+                }));
+            }
+        }
+
+        private void OnLoadError(Exception ex)
+        {
+            var handler = LoadError;
+            if (handler != null)
+            {
+                // Invoke on UI thread if needed
+                Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+                {
+                    handler.Invoke(this, new InstancesLoadErrorEventArgs(ex, _filePath));
+                }));
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_isDisposed) return;
+
+            _isDisposed = true;
+            _watcher?.Dispose();
+            _reloadTimer?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Event args for successful instance load
+    /// </summary>
+    public class InstancesLoadedEventArgs : EventArgs
+    {
+        public int Count { get; }
+        public DateTime LoadTime { get; }
+
+        public InstancesLoadedEventArgs(int count, DateTime loadTime)
+        {
+            Count = count;
+            LoadTime = loadTime;
+        }
+    }
+
+    /// <summary>
+    /// Event args for load errors
+    /// </summary>
+    public class InstancesLoadErrorEventArgs : EventArgs
+    {
+        public Exception Exception { get; }
+        public string FilePath { get; }
+
+        public InstancesLoadErrorEventArgs(Exception exception, string filePath)
+        {
+            Exception = exception;
+            FilePath = filePath;
+        }
+    }
+
+    /// <summary>
+    /// Root XML element wrapper for deserialization
+    /// </summary>
+    [XmlRoot("ArrayOfInstance")]
+    public class ArrayOfInstance
+    {
+        [XmlElement("Instance")]
+        public List<Instance> Instance { get; set; }
+    }
+}

@@ -932,6 +932,30 @@ namespace DatabaseExtractUtility
             new AddInstanceWindow() { Owner = this }.ShowDialog();
         }
 
+        private void BtnEditInstance_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as MainWindowViewModel;
+            if (vm == null || vm.SelectedInstance == null)
+            {
+                MessageBox.Show("Please select an instance to edit.", "No Instance Selected",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            var dlg = new AddInstanceWindow(vm.SelectedInstance) { Owner = this };
+            if (dlg.ShowDialog() == true)
+            {
+                // Defer reselect so the ViewModel finishes propagating the reload first
+                int idx = ddlInstances.SelectedIndex;
+                Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    new Action(() =>
+                    {
+                        ddlInstances.SelectedIndex = -1;
+                        ddlInstances.SelectedIndex = idx;
+                    }));
+            }
+        }
+
         private void BtnMcpConfig_Click(object sender, RoutedEventArgs e)
         {
             var instance = ddlInstances.SelectedItem as Instance;

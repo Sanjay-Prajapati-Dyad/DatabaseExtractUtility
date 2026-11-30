@@ -1,6 +1,7 @@
 <Window x:Class="DatabaseExtractUtility.AddInstanceWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Name="windowRoot"
         Title="Add New Instance from Email"
         Width="600" Height="720"
         ResizeMode="NoResize"
@@ -31,8 +32,8 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Section: Paste Email -->
-        <Border Grid.Row="0" Background="{DynamicResource CardBackground}"
+        <!-- Section: Paste Email (hidden in edit mode) -->
+        <Border x:Name="borderEmailSection" Grid.Row="0" Background="{DynamicResource CardBackground}"
                 BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="6" Padding="12,10">
             <StackPanel>
                 <TextBlock Text="PASTE EMAIL BODY" FontSize="11" FontWeight="SemiBold"
@@ -51,8 +52,8 @@
             </StackPanel>
         </Border>
 
-        <!-- Divider label -->
-        <TextBlock Grid.Row="2" Text="INSTANCE DETAILS  —  review and edit before saving"
+        <!-- Divider label (hidden in edit mode) -->
+        <TextBlock x:Name="txtDividerLabel" Grid.Row="2" Text="INSTANCE DETAILS  —  review and edit before saving"
                    FontSize="11" FontWeight="SemiBold"
                    Foreground="{DynamicResource SectionLabel}" Margin="2,0"/>
 
@@ -121,7 +122,20 @@
                     </StackPanel>
                     <StackPanel Grid.Row="6" Grid.Column="3" Grid.ColumnSpan="2">
                         <TextBlock Text="Build Version" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="txtBuildVersion"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="txtBuildVersion" Grid.Column="0" Margin="0,0,6,0"/>
+                            <Button x:Name="btnFetchVersion" Grid.Column="1"
+                                    Content="Fetch" Height="26" MinWidth="0" Width="52" Padding="6,0"
+                                    FontSize="11"
+                                    Click="BtnFetchVersion_Click"
+                                    ToolTip="Fetch build version and release date from the instance URL"/>
+                        </Grid>
+                        <TextBlock Text="Release Date" Style="{StaticResource FieldLabel}" Margin="0,8,0,2"/>
+                        <TextBox x:Name="txtBuildReleaseDate"/>
                     </StackPanel>
 
                     <!-- Row 8: ALIS Version / Instance Type -->
@@ -137,6 +151,7 @@
                         <TextBlock Text="Instance Type" Style="{StaticResource FieldLabel}"/>
                         <ComboBox x:Name="cboInstanceType" SelectedIndex="0">
                             <ComboBoxItem Content="PROD"/>
+                            <ComboBoxItem Content="LIVE"/>
                             <ComboBoxItem Content="PRE-PROD"/>
                             <ComboBoxItem Content="UAT"/>
                             <ComboBoxItem Content="DEV"/>
@@ -172,7 +187,7 @@
         <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Cancel" Width="80" Height="30" Margin="0,0,8,0"
                     Click="BtnCancel_Click"/>
-            <Button x:Name="btnAddInstance" Content="➕  ADD TO InstanceDB" Height="30" Padding="16,0"
+            <Button x:Name="btnSaveInstance" Content="➕  ADD TO InstanceDB" Height="30" Padding="16,0"
                     Style="{StaticResource PrimaryButton}"
                     Click="BtnAddInstance_Click"/>
         </StackPanel>

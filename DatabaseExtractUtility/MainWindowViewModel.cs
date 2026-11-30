@@ -10,6 +10,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Data;
+using System.Text.RegularExpressions;
 using System.Xml.Serialization;
 using DatabaseExtractUtility.Services;
 
@@ -39,6 +41,10 @@ namespace DatabaseExtractUtility
         public string strBuildVersion { get; set; }
         public string strBuildReleaseDate { get; set; }
 
+        public override string ToString()
+        {
+            return strFullName ?? "";
+        }
     }
 
     public class TableType
@@ -75,7 +81,12 @@ namespace DatabaseExtractUtility
         private bool _CredentialHasRights;
         private bool _IsUpgradeProject;
         private bool _CanUploadExcel;
+        private bool _CanAddInstance;
+        private bool _CanLogin;
         private string _ALISUpgradeURL;
+        private string _instanceFilterText = "";
+        private ListCollectionView _instancesView;
+        private bool _syncingVersion = false;
 
         public MainWindowViewModel()
         {
@@ -112,6 +123,7 @@ namespace DatabaseExtractUtility
 
 
             CanUploadExcel = Environment.MachineName == "SPRAJAPATI" || Environment.MachineName == "BBPRAJAPATI";
+            CanAddInstance = Environment.MachineName == "SPRAJAPATI" || Environment.MachineName == "BBPRAJAPATI";
         }
 
         private void MainWindowViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -124,29 +136,36 @@ namespace DatabaseExtractUtility
                         {
                             if (_selectedAlisv != null)
                             {
-                                if (_selectedAlisv.ALISVersionName.ToLower() == "all")
-                                {
-                                    Instances = new ObservableCollection<Instance>(AllInstances);
-                                }
-                                else
-                                {
-                                    Instances = new ObservableCollection<Instance>(
-                                        AllInstances.Where(x => x.alisVersion.ToString().ToLower() == SelectedALISv.ALISVersionName.ToLower())
-                                    );
-                                }
-                                SelectedInstance = Instances.FirstOrDefault();
-
                                 IsUpgradeProject = (_selectedAlisv.ALISVersionName.ToLower() == "dx");
-
-                                //GetALISUpgradeURL();
+                                RebuildInstances();
+                                // Only auto-select the first item when the user changed the
+                                // version manually; skip it when we're syncing from an instance pick
+                                if (!_syncingVersion)
+                                {
+                                    _syncingVersion = true;
+                                    SelectedInstance = _instancesView != null ? _instancesView.Cast<Instance>().FirstOrDefault() : null;
+                                    _syncingVersion = false;
+                                }
                             }
                         }
                         break;
                     case "SelectedInstance":
                         {
-                            if (_selectedInstance != null)
+                            CanLogin = _selectedInstance != null
+                                && !string.IsNullOrWhiteSpace(_selectedInstance.strURL);
+
+                            // Sync the Version dropdown to match the newly selected instance
+                            if (_selectedInstance != null && !_syncingVersion && ALISv != null)
                             {
-                                //GetALISUpgradeURL();
+                                string instVer = _selectedInstance.alisVersion.ToString(); // "Emerald", "Sapphire", "DX"
+                                var match = ALISv.FirstOrDefault(v =>
+                                    string.Equals(v.ALISVersionName, instVer, StringComparison.OrdinalIgnoreCase));
+                                if (match != null && match != _selectedAlisv)
+                                {
+                                    _syncingVersion = true;
+                                    SelectedALISv = match;
+                                    _syncingVersion = false;
+                                }
                             }
                         }
                         break;
@@ -267,6 +286,59 @@ namespace DatabaseExtractUtility
             }
         }
 
+        private static string NaturalSortKey(string s) =>
+            Regex.Replace(s ?? "", @"\d+", m => m.Value.PadLeft(10, '0'));
+
+        private class NaturalComparer : System.Collections.IComparer
+        {
+            public int Compare(object x, object y)
+            {
+                Instance a = x as Instance;
+                Instance b = y as Instance;
+                string ka = NaturalSortKey(a != null ? a.strFullName : "");
+                string kb = NaturalSortKey(b != null ? b.strFullName : "");
+                return string.Compare(ka, kb, StringComparison.Ordinal);
+            }
+        }
+
+        private void RebuildInstances()
+        {
+            if (AllInstances == null) return;
+
+            if (_instancesView == null || _instancesView.SourceCollection != AllInstances)
+            {
+                _instancesView = new ListCollectionView(AllInstances);
+                _instancesView.CustomSort = new NaturalComparer();
+                OnPropertyChanged("InstancesView");
+            }
+
+            string filter = (_instanceFilterText ?? "").Trim();
+            string alisFilter = (_selectedAlisv != null && _selectedAlisv.ALISVersionName.ToLower() != "all")
+                ? _selectedAlisv.ALISVersionName.ToLower()
+                : null;
+
+            if (string.IsNullOrEmpty(filter) && alisFilter == null)
+            {
+                _instancesView.Filter = null;
+            }
+            else
+            {
+                _instancesView.Filter = (obj) =>
+                {
+                    Instance inst = obj as Instance;
+                    if (inst == null) return false;
+                    if (alisFilter != null && inst.alisVersion.ToString().ToLower() != alisFilter) return false;
+                    if (!string.IsNullOrEmpty(filter))
+                    {
+                        if ((inst.strFullName ?? "").IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0 &&
+                            (inst.InstanceType ?? "").IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0)
+                            return false;
+                    }
+                    return true;
+                };
+            }
+        }
+
         private void BindALISv()
         {
             ALISv = new ObservableCollection<ALISV>();
@@ -292,12 +364,8 @@ namespace DatabaseExtractUtility
             var loadedInstances = instanceService.GetInstances();
 
             AllInstances = new ObservableCollection<Instance>(loadedInstances);
-
-            Instances = new ObservableCollection<Instance>(
-                AllInstances.Where(x => x.alisVersion.ToString().ToLower() == SelectedALISv.ALISVersionName.ToLower())
-                );
-
-            SelectedInstance = Instances.FirstOrDefault();
+            RebuildInstances();
+            SelectedInstance = _instancesView != null ? _instancesView.Cast<Instance>().FirstOrDefault() : null;
 
 
             //////ALIS Plus Development
@@ -436,6 +504,11 @@ namespace DatabaseExtractUtility
             }
         }
 
+        public ICollectionView InstancesView
+        {
+            get { return _instancesView; }
+        }
+
         public ObservableCollection<ALISV> ALISv
         {
             get { return _alisV; }
@@ -566,6 +639,32 @@ namespace DatabaseExtractUtility
             }
         }
 
+        public bool CanAddInstance
+        {
+            get { return _CanAddInstance; }
+            set
+            {
+                if (_CanAddInstance != value)
+                {
+                    _CanAddInstance = value;
+                    OnPropertyChanged(nameof(CanAddInstance));
+                }
+            }
+        }
+
+        public bool CanLogin
+        {
+            get { return _CanLogin; }
+            set
+            {
+                if (_CanLogin != value)
+                {
+                    _CanLogin = value;
+                    OnPropertyChanged(nameof(CanLogin));
+                }
+            }
+        }
+
         public bool IsUpgradeProject
         {
             get { return _IsUpgradeProject; }
@@ -588,6 +687,20 @@ namespace DatabaseExtractUtility
                 {
                     _ALISUpgradeURL = value;
                     OnPropertyChanged(nameof(ALISUpgradeURL));
+                }
+            }
+        }
+
+        public string InstanceFilterText
+        {
+            get { return _instanceFilterText; }
+            set
+            {
+                if (_instanceFilterText != value)
+                {
+                    _instanceFilterText = value ?? "";
+                    OnPropertyChanged(nameof(InstanceFilterText));
+                    RebuildInstances();
                 }
             }
         }
@@ -625,27 +738,17 @@ namespace DatabaseExtractUtility
                 // Update AllInstances
                 AllInstances = new ObservableCollection<Instance>(loadedInstances);
 
-                // Reapply the ALIS version filter
-                if (SelectedALISv != null)
-                {
-                    if (SelectedALISv.ALISVersionName.ToLower() == "all")
-                    {
-                        Instances = new ObservableCollection<Instance>(AllInstances);
-                    }
-                    else
-                    {
-                        Instances = new ObservableCollection<Instance>(
-                            AllInstances.Where(x => x.alisVersion.ToString().ToLower() == SelectedALISv.ALISVersionName.ToLower())
-                        );
-                    }
-                }
+                // Reapply the ALIS version + text filter
+                RebuildInstances();
 
                 // Try to restore the previously selected instance
                 if (!string.IsNullOrEmpty(previousInstanceName))
                 {
-                    var previousInstance = Instances.FirstOrDefault(i =>
-                        i.strFullName == previousInstanceName &&
-                        i.InstanceType == previousInstanceType);
+                    var previousInstance = _instancesView != null
+                        ? _instancesView.Cast<Instance>().FirstOrDefault(i =>
+                            i.strFullName == previousInstanceName &&
+                            i.InstanceType == previousInstanceType)
+                        : null;
 
                     if (previousInstance != null)
                     {
@@ -653,12 +756,12 @@ namespace DatabaseExtractUtility
                     }
                     else
                     {
-                        SelectedInstance = Instances.FirstOrDefault();
+                        SelectedInstance = _instancesView != null ? _instancesView.Cast<Instance>().FirstOrDefault() : null;
                     }
                 }
                 else
                 {
-                    SelectedInstance = Instances.FirstOrDefault();
+                    SelectedInstance = _instancesView != null ? _instancesView.Cast<Instance>().FirstOrDefault() : null;
                 }
 
                 // Optional: Show a notification that data was reloaded

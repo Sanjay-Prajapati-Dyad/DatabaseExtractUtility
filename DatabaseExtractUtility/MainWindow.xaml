@@ -2,405 +2,694 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:DatabaseExtractUtility"
+        xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
         WindowStyle="SingleBorderWindow" WindowState="Maximized"
         Title="Database Extract Utility :: Sanjay Prajapati [Technical Lead]"
-        Height="610" Width="2000" WindowStartupLocation="CenterScreen"
-        Icon="sql-datasync-svgrepo.ico">
+        Height="800" Width="1400" WindowStartupLocation="CenterScreen"
+        Icon="sql-datasync-svgrepo.ico"
+        Background="{DynamicResource AppBackground}">
+
     <Window.Resources>
-        <BooleanToVisibilityConverter x:Key="booleanToVisibilityConverter" />
-        <local:FullNameWithVpnConverter x:Key="FullNameWithVpnConverter" />
-        <local:InverseBooleanConverter x:Key="InverseBooleanConverter" />
+        <BooleanToVisibilityConverter x:Key="booleanToVisibilityConverter"/>
+        <local:FullNameWithVpnConverter x:Key="FullNameWithVpnConverter"/>
+        <local:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
         <local:BooleanToStringConverter x:Key="BooleanToStringConverter"/>
-        <!-- Eye open icon path data -->
+        <local:InstanceTypeToBrushConverter x:Key="InstanceTypeToBrushConverter"/>
+        <local:InstanceTypeToShortLabelConverter x:Key="InstanceTypeToShortLabelConverter"/>
         <Geometry x:Key="EyeOpenPathData">M1 12C1 12 5 4 12 4 19 4 23 12 23 12 23 12 19 20 12 20 5 20 1 12 1 12Z M12 16C14.2091 16 16 14.2091 16 12 16 9.79086 14.2091 8 12 8 9.79086 8 8 9.79086 8 12 8 14.2091 9.79086 16 12 16Z</Geometry>
-        <!-- Eye closed icon path data (eye with slit) -->
         <Geometry x:Key="EyeClosedPathData">M2 2L22 22M17.94 17.94C16.4384 19.1032 14.5139 19.8594 12.5 19.8594 5.5 19.8594 1 12 1 12S3.66016 7.04102 7.51172 4.6377M9 9L15 15</Geometry>
+
+        <!-- Section label style -->
+        <Style x:Key="SectionLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource SectionLabel}"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+
+        <!-- Card border style -->
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.06" Color="#000000"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Nav item style -->
+        <Style x:Key="NavItemStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="4" Margin="4,1">
+                            <Grid>
+                                <Rectangle x:Name="accent" Width="3" HorizontalAlignment="Left" Fill="{StaticResource AccentBrush}" RadiusX="2" RadiusY="2" Visibility="Collapsed"/>
+                                <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="{DynamicResource NavItemHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="{DynamicResource NavItemSelected}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Icon button (eye, copy, globe) -->
+        <Style x:Key="IconBorderStyle" TargetType="Border">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource NavItemHover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
-    <Grid Name="wrapperGrid">
-        <Grid Name="progressGrid" Visibility="{Binding IsLoading, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}" Panel.ZIndex="999">
+
+    <Grid>
+        <!-- Loading overlay -->
+        <Grid Name="progressGrid"
+              Visibility="{Binding IsLoading, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"
+              Panel.ZIndex="999">
             <Grid.Background>
-                <SolidColorBrush Color="Black" Opacity="0.6" />
+                <SolidColorBrush Color="Black" Opacity="0.5"/>
             </Grid.Background>
-            <Viewbox Height="100" RenderTransformOrigin="0.5,0.5">
-                <Path Fill="#64B5F6"
-                      Data="M16,0C7.178,0,0,7.178,0,16s7.178,16,16,16c8.822,0,16-7.178,16-16S24.822,0,16,0z M16,30C8.28,30,2,23.721,2,16 C2,8.28,8.28,2,16,2c7.721,0,14,6.28,14,14C30,23.721,23.721,30,16,30z M16,13c-1.654,0-3,1.346-3,3c0,1.654,1.346,3,3,3 c1.654,0,3-1.346,3-3C19,14.346,17.654,13,16,13z M16,17c-0.552,0-1-0.448-1-1s0.448-1,1-1s1,0.448,1,1S16.552,17,16,17z M16,26 c-5.514,0-10-4.486-10-10c0-0.553-0.447-1-1-1s-1,0.447-1,1c0,6.617,5.383,12,12,12c0.553,0,1-0.447,1-1S16.553,26,16,26z M16,4 c-0.553,0-1,0.447-1,1s0.447,1,1,1c5.514,0,10,4.486,10,10c0,0.553,0.447,1,1,1s1-0.447,1-1C28,9.383,22.617,4,16,4z" />
-                <Viewbox.RenderTransform>
-                    <RotateTransform/>
-                </Viewbox.RenderTransform>
-                <Viewbox.Triggers>
-                    <EventTrigger RoutedEvent="Viewbox.Loaded">
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation Timeline.DesiredFrameRate="30" Storyboard.TargetProperty="RenderTransform.(RotateTransform.Angle)"
-                                                 From="0" To="360" RepeatBehavior="Forever"
-                                                 BeginTime="0:0:0.0"
-                                                 Duration="0:0:3" />
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </EventTrigger>
-                </Viewbox.Triggers>
-            </Viewbox>
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Viewbox Height="48" RenderTransformOrigin="0.5,0.5">
+                    <Path Fill="{StaticResource AccentBrush}"
+                          Data="M16,0C7.178,0,0,7.178,0,16s7.178,16,16,16c8.822,0,16-7.178,16-16S24.822,0,16,0z M16,30C8.28,30,2,23.721,2,16 C2,8.28,8.28,2,16,2c7.721,0,14,6.28,14,14C30,23.721,23.721,30,16,30z M16,13c-1.654,0-3,1.346-3,3c0,1.654,1.346,3,3,3 c1.654,0,3-1.346,3-3C19,14.346,17.654,13,16,13z M16,17c-0.552,0-1-0.448-1-1s0.448-1,1-1s1,0.448,1,1S16.552,17,16,17z M16,26 c-5.514,0-10-4.486-10-10c0-0.553-0.447-1-1-1s-1,0.447-1,1c0,6.617,5.383,12,12,12c0.553,0,1-0.447,1-1S16.553,26,16,26z M16,4 c-0.553,0-1,0.447-1,1s0.447,1,1,1c5.514,0,10,4.486,10,10c0,0.553,0.447,1,1,1s1-0.447,1-1C28,9.383,22.617,4,16,4z"/>
+                    <Viewbox.RenderTransform>
+                        <RotateTransform/>
+                    </Viewbox.RenderTransform>
+                    <Viewbox.Triggers>
+                        <EventTrigger RoutedEvent="Viewbox.Loaded">
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(RotateTransform.Angle)"
+                                                     From="0" To="360" RepeatBehavior="Forever" Duration="0:0:1"/>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </EventTrigger>
+                    </Viewbox.Triggers>
+                </Viewbox>
+                <TextBlock Text="Working..." FontFamily="Segoe UI" FontSize="14"
+                           Foreground="White" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+            </StackPanel>
         </Grid>
-        <Grid Name="contentGrid" >
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal" Grid.Row="0" Grid.Column="0" Height="26" Margin="5,5,0,0" >
-                <ComboBox x:Name="ddlALISVersion" Width="80" Height="26" ItemsSource="{Binding ALISv}" SelectedValue="{Binding SelectedALISv, Mode=TwoWay}"
-                          DisplayMemberPath="ALISVersionName" Margin="0,0,5,0"/>
 
-                <ComboBox x:Name="ddlInstances" Width="200"
-                 ItemsSource="{Binding Instances}"
-                  SelectedValue="{Binding SelectedInstance, Mode=TwoWay}"
-                  DisplayMemberPath="FullNameWithInstanceType" 
-                          Margin="0,0,5,0"/>
+        <!-- Main layout: Title bar + body -->
+        <DockPanel LastChildFill="True">
 
-                <TextBox x:Name="txtServer" Text="{Binding Path=SelectedItem.strServer, ElementName=ddlInstances,Mode=OneWay}" 
-        	Width="110" ToolTip="Server" Margin="0,0,5,0" FontSize="14" 
-                  IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}" />
-                <TextBox x:Name="txtDatabase" Text="{Binding Path=SelectedItem.strDatabase, ElementName=ddlInstances,Mode=OneWay}"
-                         Width="160" ToolTip="Database" Margin="0,0,5,0" FontSize="14"
-                         IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
-                <TextBox x:Name="txtUserId" Text="{Binding Path=SelectedItem.strUserId, ElementName=ddlInstances,Mode=OneWay}"   
-                         Width="140" ToolTip="User Name" Margin="0,0,5,0" FontSize="14"
-                         IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
-                <!--<TextBox x:Name="txtPassword" Text="{Binding Path=SelectedItem.strPassword, ElementName=ddlInstances,Mode=OneWay}" 
-        	Width="140" ToolTip="Password" Margin="0,0,5,0" FontSize="14" 
-                         IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>-->
+            <!-- ═══ TITLE BAR ═══ -->
+            <Border DockPanel.Dock="Top"
+                    Background="{StaticResource AccentBrush}"
+                    Height="38">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-                <PasswordBox x:Name="txtPassword" PasswordChanged="txtPassword_PasswordChanged"
-                             Visibility="Visible" FontSize="14" Width="140" Margin="0,0,5,0"
-                             local:PasswordBoxHelper.BoundPassword="{Binding Path=SelectedItem.strPassword, ElementName=ddlInstances,Mode=TwoWay}"/>
-                <TextBox x:Name="txtPasswordVisible"
-                         Text="{Binding Path=SelectedItem.strPassword, ElementName=ddlInstances,Mode=OneWay}"
-                         TextChanged="txtPasswordVisible_TextChanged"
-                         Visibility="Collapsed" FontSize="14" Width="140" Margin="0,0,5,0" />
+                    <!-- App title -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0">
+                        <TextBlock Text="⚡" FontSize="16" Foreground="White" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="Database Extract Utility" FontFamily="Segoe UI" FontSize="15"
+                                   FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                        <TextBlock Text="  ·  Sanjay Prajapati" FontFamily="Segoe UI" FontSize="12"
+                                   Foreground="#B3D6F7" VerticalAlignment="Center"/>
+                    </StackPanel>
 
-                <!--<Border Width="18" Height="18"
-                    Background="Transparent"
-                    Cursor="Hand"
-                    PreviewMouseLeftButtonDown="ShowPassword_MouseDown"
-                    PreviewMouseLeftButtonUp="ShowPassword_MouseUp"
-                    MouseLeave="ShowPassword_MouseUp"
-                    LostMouseCapture="ShowPassword_MouseUp"
-                    Margin="0,0,2,0"
-                    ToolTip="View Password">
-                    <Viewbox Stretch="Uniform">
-                        <Path x:Name="EyeIconPath" Fill="Black" Data="{Binding ClosedEyePath}" />
-                    </Viewbox>
-                </Border>-->
-                <Border Width="18" Height="18"
-                        Background="Transparent"
-                        Cursor="Hand"
-                        PreviewMouseLeftButtonDown="ShowPassword_MouseDown"
-                        PreviewMouseLeftButtonUp="ShowPassword_MouseUp"
-                        MouseLeave="ShowPassword_MouseUp"
-                        LostMouseCapture="ShowPassword_MouseUp"
-                        Margin="0,0,2,0"
-                        ToolTip="View Password">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Style.Resources>
-                                <SolidColorBrush x:Key="NormalFillColor" Color="Black" />
-                                <SolidColorBrush x:Key="HoverFillColor" Color="Blue" />
-                            </Style.Resources>
-                            <Setter Property="Tag" Value="{StaticResource NormalFillColor}" />
-                            <Style.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Tag" Value="{StaticResource HoverFillColor}" />
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Viewbox Stretch="Uniform">
-                        <Path x:Name="EyeIconPath" Fill="{Binding RelativeSource={RelativeSource AncestorType=Border}, Path=Tag}" Data="{Binding ClosedEyePath}" />
-                    </Viewbox>
-                </Border>
-                <!--<Border Width="18" Height="18"
-                    Background="Transparent"
-                    Cursor="Hand"
-                    PreviewMouseLeftButtonDown="Copy_MouseDown"
-                    PreviewMouseLeftButtonUp="Copy_MouseUp"
-                    MouseLeave="Copy_MouseUp"
-                    LostMouseCapture="Copy_MouseUp"
-                    Margin="0,0,5,0"
-                    ToolTip="Copy Password">
-                    <Viewbox Stretch="Uniform">
-                        <Path x:Name="CopyIconPath" Fill="Black" Data="{Binding CopyPathData}" />
-                    </Viewbox>
-                </Border>-->
+                    <!-- Selected instance badge -->
+                    <Border Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Background="#1A5276" CornerRadius="12" Padding="10,3">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="statusDot" Width="8" Height="8" Fill="#A0A0A0"
+                                     VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock FontFamily="Segoe UI" FontSize="13" Foreground="White" VerticalAlignment="Center">
+                                <TextBlock.Text>
+                                    <MultiBinding StringFormat="{}{0}{1}">
+                                        <Binding Path="SelectedItem.strFullName" ElementName="ddlInstances" Mode="OneWay"/>
+                                        <Binding Path="SelectedItem.VpnRequired" ElementName="ddlInstances" Mode="OneWay" Converter="{StaticResource BooleanToStringConverter}"/>
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
 
-                <Border Width="18" Height="18"
-                        Background="Transparent"
-                        Cursor="Hand"
-                        PreviewMouseLeftButtonDown="Copy_MouseDown"
-                        PreviewMouseLeftButtonUp="Copy_MouseUp"
-                        MouseLeave="Copy_MouseUp"
-                        LostMouseCapture="Copy_MouseUp"
-                        Margin="0,0,5,0"
-                        ToolTip="Copy Password">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Style.Resources>
-                                <SolidColorBrush x:Key="NormalFillColor" Color="Black" />
-                                <SolidColorBrush x:Key="HoverFillColor" Color="Blue" />
-                            </Style.Resources>
-                            <Setter Property="Tag" Value="{StaticResource NormalFillColor}" />
-                            <Style.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Tag" Value="{StaticResource HoverFillColor}" />
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Viewbox Stretch="Uniform">
-                        <Path x:Name="CopyIconPath" Fill="{Binding RelativeSource={RelativeSource AncestorType=Border}, Path=Tag}" Data="{Binding CopyPathData}" />
-                    </Viewbox>
-                </Border>
-                <!--<Border Width="18" Height="18"
-                    Background="Transparent"
-                    Cursor="Hand"
-                    Margin="0,0,5,0"
-                    ToolTip="Open Website"
-                    PreviewMouseLeftButtonDown="Border_PreviewMouseLeftButtonDown"
-                        Visibility="{Binding IsUpgradeProject, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                    <Viewbox Stretch="Uniform">
-                        <Path x:Name="OpenWebsitePath" Fill="Black" Data="M10.4425 2.44429C10.0752 3.64002 9.32073 6.25569 8.89915 8.83258C9.99331 9.00921 11.0621 9.12209 12 9.12209C12.9379 9.12209 14.0067 9.00921 15.1009 8.83258C14.6793 6.25569 13.9248 3.64002 13.5575 2.44429C13.0509 2.3624 12.5307 2.31977 12 2.31977C11.4693 2.31977 10.9491 2.3624 10.4425 2.44429ZM15.3337 2.90893C15.737 4.305 16.2958 6.42828 16.6448 8.54737C18.1513 8.23703 19.5727 7.85824 20.605 7.56109C19.4986 5.42102 17.6172 3.74662 15.3337 2.90893ZM21.2129 9.01933C20.1222 9.33683 18.5423 9.76328 16.8594 10.1057C16.9295 10.7564 16.9709 11.3958 16.9709 12C16.9709 12.8816 16.8827 13.8411 16.7445 14.8058C18.759 14.3858 20.6068 13.849 21.5557 13.5575C21.6376 13.0509 21.6802 12.5307 21.6802 12C21.6802 10.959 21.5162 9.95751 21.2129 9.01933ZM21.0911 15.3337C19.9166 15.6729 18.229 16.1219 16.4634 16.4634C16.1219 18.229 15.6729 19.9166 15.3337 21.0911C17.9978 20.1138 20.1138 17.9978 21.0911 15.3337ZM13.5576 21.5557C13.849 20.6068 14.3858 18.759 14.8058 16.7445C13.8411 16.8827 12.8816 16.9709 12 16.9709C11.1184 16.9709 10.1589 16.8827 9.19423 16.7445C9.61421 18.759 10.151 20.6068 10.4425 21.5557C10.9491 21.6376 11.4693 21.6802 12 21.6802C12.5307 21.6802 13.0509 21.6376 13.5576 21.5557ZM8.66629 21.0911C8.32707 19.9166 7.8781 18.229 7.53658 16.4634C5.77099 16.1219 4.08335 15.6729 2.90891 15.3337C3.88622 17.9978 6.00216 20.1138 8.66629 21.0911ZM2.44429 13.5575C3.39316 13.849 5.24101 14.3858 7.25548 14.8058C7.1173 13.8411 7.02907 12.8816 7.02907 12C7.02907 11.3958 7.07048 10.7564 7.14056 10.1057C5.45769 9.76328 3.87779 9.33683 2.78712 9.01933C2.48383 9.95751 2.31977 10.959 2.31977 12C2.31977 12.5307 2.3624 13.0509 2.44429 13.5575ZM3.39504 7.56109C4.42731 7.85824 5.84865 8.23703 7.35522 8.54737C7.70416 6.42827 8.26303 4.305 8.66626 2.90893C6.38282 3.74662 4.50139 5.42102 3.39504 7.56109ZM8.68924 10.3888C8.63137 10.9544 8.59884 11.4968 8.59884 12C8.59884 12.9399 8.71224 14.012 8.88985 15.1102C9.98798 15.2878 11.0601 15.4012 12 15.4012C12.9399 15.4012 14.012 15.2878 15.1102 15.1102C15.2878 14.012 15.4012 12.9399 15.4012 12C15.4012 11.4968 15.3686 10.9544 15.3108 10.3888C14.1776 10.5703 13.0348 10.6919 12 10.6919C10.9652 10.6919 9.82236 10.5703 8.68924 10.3888ZM9.67273 0.991173C10.4243 0.833026 11.2029 0.75 12 0.75C12.7971 0.75 13.5757 0.833026 14.3273 0.991174C18.0108 1.76627 21.0281 4.34097 22.42 7.75174C22.9554 9.06356 23.25 10.4983 23.25 12C23.25 12.7971 23.167 13.5757 23.0088 14.3273C22.0943 18.6736 18.6736 22.0943 14.3273 23.0088C13.5757 23.167 12.7971 23.25 12 23.25C11.2029 23.25 10.4243 23.167 9.67273 23.0088C5.32644 22.0943 1.90572 18.6736 0.991173 14.3273C0.833026 13.5757 0.75 12.7971 0.75 12C0.75 10.4972 1.04509 9.06132 1.58123 7.74866C2.97369 4.33943 5.99026 1.76604 9.67273 0.991173Z" />
-                    </Viewbox>
-                </Border>-->
-                <Border Width="18" Height="18"
-                        Background="Transparent"
-                        Cursor="Hand"
-                        Margin="0,0,5,0"
-                        ToolTip="Open Website"
-                        PreviewMouseLeftButtonDown="Border_PreviewMouseLeftButtonDown">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Style.Resources>
-                                <SolidColorBrush x:Key="NormalFillColor" Color="Black" />
-                                <SolidColorBrush x:Key="HoverFillColor" Color="Blue" />
-                            </Style.Resources>
-                            <Setter Property="Tag" Value="{StaticResource NormalFillColor}" />
-                            <Style.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Tag" Value="{StaticResource HoverFillColor}" />
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Viewbox Stretch="Uniform">
-                        <Path x:Name="OpenWebsitePath"
-                              Fill="{Binding RelativeSource={RelativeSource AncestorType=Border}, Path=Tag}"
-                              Data="M10.4425 2.44429C10.0752 3.64002 9.32073 6.25569 8.89915 8.83258C9.99331 9.00921 11.0621 9.12209 12 9.12209C12.9379 9.12209 14.0067 9.00921 15.1009 8.83258C14.6793 6.25569 13.9248 3.64002 13.5575 2.44429C13.0509 2.3624 12.5307 2.31977 12 2.31977C11.4693 2.31977 10.9491 2.3624 10.4425 2.44429ZM15.3337 2.90893C15.737 4.305 16.2958 6.42828 16.6448 8.54737C18.1513 8.23703 19.5727 7.85824 20.605 7.56109C19.4986 5.42102 17.6172 3.74662 15.3337 2.90893ZM21.2129 9.01933C20.1222 9.33683 18.5423 9.76328 16.8594 10.1057C16.9295 10.7564 16.9709 11.3958 16.9709 12C16.9709 12.8816 16.8827 13.8411 16.7445 14.8058C18.759 14.3858 20.6068 13.849 21.5557 13.5575C21.6376 13.0509 21.6802 12.5307 21.6802 12C21.6802 10.959 21.5162 9.95751 21.2129 9.01933ZM21.0911 15.3337C19.9166 15.6729 18.229 16.1219 16.4634 16.4634C16.1219 18.229 15.6729 19.9166 15.3337 21.0911C17.9978 20.1138 20.1138 17.9978 21.0911 15.3337ZM13.5576 21.5557C13.849 20.6068 14.3858 18.759 14.8058 16.7445C13.8411 16.8827 12.8816 16.9709 12 16.9709C11.1184 16.9709 10.1589 16.8827 9.19423 16.7445C9.61421 18.759 10.151 20.6068 10.4425 21.5557C10.9491 21.6376 11.4693 21.6802 12 21.6802C12.5307 21.6802 13.0509 21.6376 13.5576 21.5557ZM8.66629 21.0911C8.32707 19.9166 7.8781 18.229 7.53658 16.4634C5.77099 16.1219 4.08335 15.6729 2.90891 15.3337C3.88622 17.9978 6.00216 20.1138 8.66629 21.0911ZM2.44429 13.5575C3.39316 13.849 5.24101 14.3858 7.25548 14.8058C7.1173 13.8411 7.02907 12.8816 7.02907 12C7.02907 11.3958 7.07048 10.7564 7.14056 10.1057C5.45769 9.76328 3.87779 9.33683 2.78712 9.01933C2.48383 9.95751 2.31977 10.959 2.31977 12C2.31977 12.5307 2.3624 13.0509 2.44429 13.5575ZM3.39504 7.56109C4.42731 7.85824 5.84865 8.23703 7.35522 8.54737C7.70416 6.42827 8.26303 4.305 8.66626 2.90893C6.38282 3.74662 4.50139 5.42102 3.39504 7.56109ZM8.68924 10.3888C8.63137 10.9544 8.59884 11.4968 8.59884 12C8.59884 12.9399 8.71224 14.012 8.88985 15.1102C9.98798 15.2878 11.0601 15.4012 12 15.4012C12.9399 15.4012 14.012 15.2878 15.1102 15.1102C15.2878 14.012 15.4012 12.9399 15.4012 12C15.4012 11.4968 15.3686 10.9544 15.3108 10.3888C14.1776 10.5703 13.0348 10.6919 12 10.6919C10.9652 10.6919 9.82236 10.5703 8.68924 10.3888ZM9.67273 0.991173C10.4243 0.833026 11.2029 0.75 12 0.75C12.7971 0.75 13.5757 0.833026 14.3273 0.991174C18.0108 1.76627 21.0281 4.34097 22.42 7.75174C22.9554 9.06356 23.25 10.4983 23.25 12C23.25 12.7971 23.167 13.5757 23.0088 14.3273C22.0943 18.6736 18.6736 22.0943 14.3273 23.0088C13.5757 23.167 12.7971 23.25 12 23.25C11.2029 23.25 10.4243 23.167 9.67273 23.0088C5.32644 22.0943 1.90572 18.6736 0.991173 14.3273C0.833026 13.5757 0.75 12.7971 0.75 12C0.75 10.4972 1.04509 9.06132 1.58123 7.74866C2.97369 4.33943 5.99026 1.76604 9.67273 0.991173Z" />
-                    </Viewbox>
-                </Border>
+                    <!-- Dark mode toggle -->
+                    <Button Grid.Column="2" x:Name="btnDarkMode"
+                            Content="🌙" Width="38" Height="38"
+                            Background="Transparent" BorderThickness="0"
+                            Foreground="White" FontSize="16"
+                            Click="BtnDarkMode_Click"
+                            ToolTip="Toggle Dark Mode"
+                            Style="{x:Null}"
+                            Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bg" Background="Transparent" Width="38" Height="38">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bg" Property="Background" Value="#1A5276"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
+            </Border>
 
-                <Button x:Name="btnCheckConnection" Content="CHECK CONN." Click="btnCheckConnection_Click" Width="100" Height="26" Margin="0,0,5,0"
-                        IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
-                <ComboBox x:Name="ddlType" Width="150"
-                          ItemsSource="{Binding Path=TableTypes}"
-                          SelectedValue="{Binding SelectedTable, Mode=TwoWay}"
-                          DisplayMemberPath="strName" Margin="0,0,5,0"/>
-                <TextBox x:Name="txtChangeLogID" Width="100" FontSize="14"
-                         IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Grid.Row="1" Grid.Column="0" Height="24" Margin="5,5,0,0">
-                <Label Content="Credentials:"
-                       Margin="0,0,5,0" Visibility="{Binding CredentialHasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
-                <Border Width="18"
-                        Height="18"
-                        Background="Transparent"
-                        Cursor="Help"
-                        Margin="0,0,5,0"
-                        ToolTip="{Binding Path=SelectedItem.strCredentials, ElementName=ddlInstances,Mode=OneWay}" 
-                        Visibility="{Binding CredentialHasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Style.Resources>
-                                <SolidColorBrush x:Key="NormalFillColor"
-                                                 Color="DodgerBlue"/>
-                                <SolidColorBrush x:Key="HoverFillColor"
-                                                 Color="Blue"/>
-                            </Style.Resources>
-                            <Setter Property="Tag"
-                                    Value="{StaticResource NormalFillColor}"/>
-                            <Style.Triggers>
-                                <Trigger Property="IsMouseOver"
-                                         Value="True">
-                                    <Setter Property="Tag"
-                                            Value="{StaticResource HoverFillColor}"/>
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Viewbox Stretch="Uniform">
-                        <Path Fill="{Binding RelativeSource={RelativeSource AncestorType=Border}, Path=Tag}"
-                              Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
-                    </Viewbox>
-                </Border>
-                
-                <Label Content="Version:"
-                       Margin="0,0,5,0"/>
-                <TextBox x:Name="txtVersion"
-                         Text="{Binding Path=SelectedItem.strBuildVersion, ElementName=ddlInstances,Mode=OneWay}"
-                         Width="200"
-                         ToolTip="Version Number"
-                         Margin="0,0,5,0"
-                         FontSize="14"
-                         IsReadOnly="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
-                <Label Content="I.M. Name:"
-                       Margin="0,0,5,0"/>
-                <TextBox x:Name="txtIMName"
-                         Text="{Binding Path=SelectedItem.strIMName, ElementName=ddlInstances,Mode=OneWay}"
-                         Width="400"
-                         ToolTip="Implmentation Manager Name"
-                         Margin="0,0,5,0"
-                         FontSize="14"
-                         IsReadOnly="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
+            <!-- ═══ STATUS BAR ═══ -->
+            <Border DockPanel.Dock="Bottom" Background="{StaticResource StatusBarBg}" Height="24">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
+                    <TextBlock Text="Ready" FontFamily="Segoe UI" FontSize="12" Foreground="White"/>
+                    <TextBlock Text=" | " FontFamily="Segoe UI" FontSize="12" Foreground="#B3D6F7"/>
+                    <TextBlock Text="{Binding SelectedItem.strDatabase, ElementName=ddlInstances, Mode=OneWay, FallbackValue='No connection'}"
+                               FontFamily="Segoe UI" FontSize="12" Foreground="#B3D6F7"/>
+                </StackPanel>
+            </Border>
 
-            </StackPanel>
-            <StackPanel Orientation="Horizontal"
-                        Grid.Row="2"
-                        Grid.Column="0"
-                        Height="24"
-                        Margin="5,5,0,0">
-                <Label Content="PATH TO WRITE : " Margin="0,0,5,0"/>
-                <TextBox x:Name="txtPath" Text="G:\DEV_ALIS_II_PROCEDURES" Width="700" FontSize="14"  Margin="0,0,5,0"/>
-                <Button Content="BROWSE" Height="24"  Name="btnBrowse" Click="btnBrowse_Click" Margin="0,0,5,0"/>
-                <Button Content="OPEN" Height="24" Name="btnOpenFolder" Click="btnOpenFolder_Click" Margin="0,0,5,0"/>
-                <Label>|</Label>
-                <Button Name="btnNSMQR" Width="45" Height="26"
-                        Background="LightGreen"
-                        Cursor="Hand"
-                        Margin="10,0,2,-2"
-                        ToolTip="Open NSM Live Query Report"
-                        Content="NSM"
-                        Click="btnNSMQR_Click"
-                        Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"
-                        >
-                </Button>
-                <Button Name="btnTIEQR" Width="26" Height="26"
-                        Background="LightSteelBlue"
-                        Cursor="Hand"
-                        Margin="0,0,2,-2"
-                        ToolTip="Open TIE Live Query Report"
-                        Content="TIE"
-                        Click="btnTIEQR_Click"
-                        Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                </Button>
-               
-                <Button Name="btnWestcapQR" Width="26" Height="26"
-                        Background="LightSalmon"
-                        Cursor="Hand"
-                        Margin="0,0,2,-2"
-                        ToolTip="Open Westcap Live Query Report [Forti Client VPN Connection Required]"
-                        Content="WESTCAP"
-                        Click="btnWestcapQR_Click"
-                        Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                </Button>
-            </StackPanel>
-
-
-
-            <!--<Label HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="BlueViolet" Grid.Row="2" Grid.Column="0" FontSize="18">
-                <Label.Content>
-                    <Binding Path="SelectedItem" ElementName="ddlInstances" Mode="OneWay" Converter="{StaticResource FullNameWithVpnConverter}" />
-                </Label.Content>
-            </Label>-->
-
-            <!--<Grid Grid.Row="2" Grid.Column="0" Height="35">
+            <!-- ═══ BODY: Nav + Content ═══ -->
+            <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="350" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="190" x:Name="navColumn"/>
+                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <Label Grid.Column="0" Content="{Binding Path=SelectedItem.strFullName, ElementName=ddlInstances,Mode=OneWay}"  
-                   HorizontalAlignment="Left" FontWeight="SemiBold" Foreground="BlueViolet" 
-                   FontSize="18"/>
+                <!-- ── LEFT NAV ── -->
+                <Border Grid.Column="0"
+                        Background="{DynamicResource NavBackground}"
+                        BorderBrush="{DynamicResource CardBorder}"
+                        BorderThickness="0,0,1,0">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Padding="14,12,14,8"
+                                BorderBrush="{DynamicResource Separator}" BorderThickness="0,0,0,1">
+                            <TextBlock Text="TOOLS" Style="{StaticResource SectionLabelStyle}"/>
+                        </Border>
+                        <StackPanel Margin="0,6,0,0">
+                            <Button Style="{StaticResource NavItemStyle}" Foreground="{StaticResource AccentBrush}"
+                                    FontWeight="SemiBold">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⊞" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Database Extract" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource NavItemStyle}" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⚙" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Stored Procedures" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource NavItemStyle}" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="📊" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Data Export" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource NavItemStyle}" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="📋" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Change Log" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource NavItemStyle}" Click="BtnAddInstance_Click"
+                                    ToolTip="Add a new instance by pasting a release email"
+                                    Visibility="{Binding CanAddInstance, Converter={StaticResource booleanToVisibilityConverter}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="➕" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Add Instance" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
 
-                <Label Grid.Column="1" Content="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay,Converter={StaticResource BooleanToStringConverter}}"  
-                   HorizontalAlignment="Left" FontWeight="SemiBold" Foreground="Red" 
-                   FontSize="18"/>
+                            <Border Height="1" Background="{DynamicResource Separator}" Margin="12,10"/>
 
-                <TextBlock Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="14">
-                    <Hyperlink NavigateUri="{Binding ALISUpgradeURL}" RequestNavigate="Hyperlink_RequestNavigate">
-                        <Run Text="{Binding ALISUpgradeURL}" />
-                    </Hyperlink>
-                </TextBlock>
-            </Grid>-->
+                            <!-- Quick Links (rights-gated) -->
+                            <TextBlock Text="QUICK ACCESS" Style="{StaticResource SectionLabelStyle}"
+                                       Margin="16,0,0,6"
+                                       Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
+                            <Button Name="btnNSMQR" Style="{StaticResource NavItemStyle}"
+                                    Click="btnNSMQR_Click"
+                                    ToolTip="Open NSM Live Query Report"
+                                    Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="8" Height="8" Background="#107C10" CornerRadius="4" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="NSM" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Name="btnTIEQR" Style="{StaticResource NavItemStyle}"
+                                    Click="btnTIEQR_Click"
+                                    ToolTip="Open TIE Live Query Report"
+                                    Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="8" Height="8" Background="#4472C4" CornerRadius="4" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="TIE" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Name="btnWestcapQR" Style="{StaticResource NavItemStyle}"
+                                    Click="btnWestcapQR_Click"
+                                    ToolTip="Open Westcap Live Query Report"
+                                    Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="8" Height="8" Background="#E97132" CornerRadius="4" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="WESTCAP" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Grid.Row="3" Grid.Column="0" Height="35">
-                <Label Content="{Binding Path=SelectedItem.strFullName, ElementName=ddlInstances,Mode=OneWay}"
-                       HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="BlueViolet"
-                       FontSize="18"/>
-                <Label Content="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay,Converter={StaticResource BooleanToStringConverter}}"
-                       HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="Red"
-                       FontSize="18"/>
+                <!-- ── CONTENT AREA ── -->
+                <Grid Grid.Column="1" Margin="10,8,10,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <!-- Connection Card -->
+                        <RowDefinition Height="Auto"/>
+                        <!-- Info + Path row -->
+                        <RowDefinition Height="Auto"/>
+                        <!-- Toolbar -->
+                        <RowDefinition Height="*"/>
+                        <!-- Output Console -->
+                    </Grid.RowDefinitions>
 
-                <!--<TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14">
-                    <Hyperlink NavigateUri="{Binding ALISUpgradeURL}" RequestNavigate="Hyperlink_RequestNavigate">
-                        <Run Text="{Binding ALISUpgradeURL}" />
-                    </Hyperlink>
-                </TextBlock>-->
+                    <!-- ── ROW 0: CONNECTION CARD ── -->
+                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="8"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
 
-            </StackPanel>
+                            <!-- Card header -->
+                            <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                <TextBlock Text="DATABASE CONNECTION" Style="{StaticResource SectionLabelStyle}" VerticalAlignment="Center"/>
+                            </StackPanel>
 
-            <TextBox x:Name="txtEditor" Height="Auto" VerticalScrollBarVisibility="Auto" Background="AliceBlue"
-                     AcceptsReturn="True" TextWrapping="Wrap" Width="Auto" Grid.Row="4" Grid.Column="0" Margin="5,0,5,0"
-                     IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
-            <StackPanel Orientation="Horizontal" Grid.Row="5" HorizontalAlignment="Center" Margin="3,3,3,3"
-                        IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances,Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}">
-                <Button x:Name="btnCopy" Content="COPY" Width="100" Click="btnCopy_Click"
-                        Height="26" FontSize="15"/>
-                <Button Content="WRITE STORE PROCEDURES" Width="260"
-                        Name="btnWriteSP" Click="btnWriteSP_Click"
-                        Height="26" FontSize="15"/>
+                            <!-- Controls row -->
+                            <WrapPanel Grid.Row="2" Orientation="Horizontal" VerticalAlignment="Center">
 
-                <Button Content="EXTRACT DATA" Width="165"
-                        Name="btnExtractData" Click="btnExtractData_Click"
-                        Height="26" FontSize="15"
-                        Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
-                <Label Content="|" Width="25" HorizontalContentAlignment="Center"
-                       Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"></Label>
+                                <!-- ALIS Version -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,8,4">
+                                    <TextBlock Text="Version" FontFamily="Segoe UI" FontSize="12"
+                                               Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,2"/>
+                                    <ComboBox x:Name="ddlALISVersion" Width="85"
+                                              ItemsSource="{Binding ALISv}"
+                                              SelectedValue="{Binding SelectedALISv, Mode=TwoWay}"
+                                              DisplayMemberPath="ALISVersionName"/>
+                                </StackPanel>
 
-                <Button Content="EXTRACT FOR ALL CLIENT" Width="230"
-                        Name="btnExtractDataForAll" Click="btnExtractDataForAll_Click"
-                        Height="26" FontSize="15"
-                        Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
-                <CheckBox Content="EXCLUDE UAT" Name="chkExcludeUAT" IsChecked="{Binding IsExcludeUAT}"
-                          Height="26" FontSize="15" VerticalContentAlignment="Center"
-                          Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
+                                <!-- Instance -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,8,4">
+                                    <TextBlock Text="Instance" FontFamily="Segoe UI" FontSize="12"
+                                               Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,2"/>
+                                    <ComboBox x:Name="ddlInstances" Width="210"
+                                              ItemsSource="{Binding InstancesView}"
+                                              SelectedItem="{Binding SelectedInstance, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border CornerRadius="3" Padding="4,1" Margin="0,0,6,0"
+                                                            Background="{Binding InstanceType, Converter={StaticResource InstanceTypeToBrushConverter}}">
+                                                        <TextBlock Text="{Binding InstanceType, Converter={StaticResource InstanceTypeToShortLabelConverter}}"
+                                                                   FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold"
+                                                                   Foreground="White" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding strFullName}" FontFamily="Segoe UI" FontSize="13"
+                                                               VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
 
-                <Button Name="btnGetBuildDetails" Width="26" Height="26"
-                        Background="Transparent"
-                        Cursor="Hand"
-                        PreviewMouseLeftButtonUp="ShowPassword_MouseUp"
-                        Margin="0,0,2,0"
-                        BorderThickness="0"
-                        ToolTip="Get ALIS DX Build Information"
-                        Click="btnGetBuildDetails_Click"
-                        Visibility="{Binding IsUpgradeProject, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                    <Viewbox Stretch="Uniform" Height="20">
-                        <Path x:Name="BuildIconPath" Fill="Blue" Data="M15 3.622v8.512L11.5 15l-5.425-1.975v1.958L3.004 10.97l8.951.7V4.005L15 3.622zm-2.984.428L6.994 1v2.001L2.382 4.356 1 6.13v4.029l1.978.873V5.869l9.038-1.818z" />
-                    </Viewbox>
-                </Button>
-                <!--<Button Content="UPLOAD EXCEL"
-                        Width="150"
-                        Name="btnUploadExcel"
-                        Click="btnUploadExcel_Click"
-                        Height="26"
-                        FontSize="15"
-                        Margin="10,0,0,0"/>-->
-            </StackPanel>
-        </Grid>
+                                <!-- Server -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,8,4"
+                                            IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}">
+                                    <TextBlock Text="Server" FontFamily="Segoe UI" FontSize="12"
+                                               Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="txtServer" Width="120"
+                                             Text="{Binding Path=SelectedItem.strServer, ElementName=ddlInstances, Mode=OneWay}"
+                                             ToolTip="SQL Server"/>
+                                </StackPanel>
+
+                                <!-- Database -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,8,4"
+                                            IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}">
+                                    <TextBlock Text="Database" FontFamily="Segoe UI" FontSize="12"
+                                               Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="txtDatabase" Width="155"
+                                             Text="{Binding Path=SelectedItem.strDatabase, ElementName=ddlInstances, Mode=OneWay}"
+                                             ToolTip="Database Name"/>
+                                </StackPanel>
+
+                                <!-- User -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,8,4"
+                                            IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}">
+                                    <TextBlock Text="Username" FontFamily="Segoe UI" FontSize="12"
+                                               Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="txtUserId" Width="120"
+                                             Text="{Binding Path=SelectedItem.strUserId, ElementName=ddlInstances, Mode=OneWay}"
+                                             ToolTip="SQL User"/>
+                                </StackPanel>
+
+                                <!-- Password + icons -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,8,4"
+                                            IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}">
+                                    <TextBlock Text="Password" FontFamily="Segoe UI" FontSize="12"
+                                               Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,2"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <PasswordBox x:Name="txtPassword" Width="120"
+                                                     PasswordChanged="txtPassword_PasswordChanged"
+                                                     local:PasswordBoxHelper.BoundPassword="{Binding Path=SelectedItem.strPassword, ElementName=ddlInstances, Mode=TwoWay}"/>
+                                        <TextBox x:Name="txtPasswordVisible"
+                                                 Text="{Binding Path=SelectedItem.strPassword, ElementName=ddlInstances, Mode=OneWay}"
+                                                 TextChanged="txtPasswordVisible_TextChanged"
+                                                 Visibility="Collapsed" Width="120"/>
+
+                                        <!-- Eye icon -->
+                                        <Border ToolTip="Show/Hide Password"
+                                                PreviewMouseLeftButtonDown="ShowPassword_MouseDown"
+                                                PreviewMouseLeftButtonUp="ShowPassword_MouseUp"
+                                                MouseLeave="ShowPassword_MouseUp"
+                                                LostMouseCapture="ShowPassword_MouseUp">
+                                            <Border.Style>
+                                                <Style TargetType="Border" BasedOn="{StaticResource IconBorderStyle}">
+                                                    <Style.Resources>
+                                                        <SolidColorBrush x:Key="NormalFillColor" Color="#605E5C"/>
+                                                        <SolidColorBrush x:Key="HoverFillColor" Color="#0078D4"/>
+                                                    </Style.Resources>
+                                                    <Setter Property="Tag" Value="{StaticResource NormalFillColor}"/>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Tag" Value="{StaticResource HoverFillColor}"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Viewbox Stretch="Uniform" Width="14" Height="14">
+                                                <Path x:Name="EyeIconPath"
+                                                      Fill="{Binding RelativeSource={RelativeSource AncestorType=Border}, Path=Tag}"
+                                                      Data="{Binding ClosedEyePath}"/>
+                                            </Viewbox>
+                                        </Border>
+
+                                        <!-- Copy icon -->
+                                        <Border ToolTip="Copy Password"
+                                                PreviewMouseLeftButtonDown="Copy_MouseDown"
+                                                PreviewMouseLeftButtonUp="Copy_MouseUp"
+                                                MouseLeave="Copy_MouseUp"
+                                                LostMouseCapture="Copy_MouseUp">
+                                            <Border.Style>
+                                                <Style TargetType="Border" BasedOn="{StaticResource IconBorderStyle}">
+                                                    <Style.Resources>
+                                                        <SolidColorBrush x:Key="NormalFillColor" Color="#605E5C"/>
+                                                        <SolidColorBrush x:Key="HoverFillColor" Color="#0078D4"/>
+                                                    </Style.Resources>
+                                                    <Setter Property="Tag" Value="{StaticResource NormalFillColor}"/>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Tag" Value="{StaticResource HoverFillColor}"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Viewbox Stretch="Uniform" Width="14" Height="14">
+                                                <Path x:Name="CopyIconPath"
+                                                      Fill="{Binding RelativeSource={RelativeSource AncestorType=Border}, Path=Tag}"
+                                                      Data="{Binding CopyPathData}"/>
+                                            </Viewbox>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Globe icon -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,12,4">
+                                    <TextBlock Text="" FontSize="11" Margin="0,0,0,2"/>
+                                    <Border ToolTip="Open Website"
+                                            PreviewMouseLeftButtonDown="Border_PreviewMouseLeftButtonDown">
+                                        <Border.Style>
+                                            <Style TargetType="Border" BasedOn="{StaticResource IconBorderStyle}">
+                                                <Style.Resources>
+                                                    <SolidColorBrush x:Key="NormalFillColor" Color="#605E5C"/>
+                                                    <SolidColorBrush x:Key="HoverFillColor" Color="#0078D4"/>
+                                                </Style.Resources>
+                                                <Setter Property="Tag" Value="{StaticResource NormalFillColor}"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Tag" Value="{StaticResource HoverFillColor}"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <Viewbox Stretch="Uniform" Width="14" Height="14">
+                                            <Path x:Name="OpenWebsitePath"
+                                                  Fill="{Binding RelativeSource={RelativeSource AncestorType=Border}, Path=Tag}"
+                                                  Data="M10.4425 2.44429C10.0752 3.64002 9.32073 6.25569 8.89915 8.83258C9.99331 9.00921 11.0621 9.12209 12 9.12209C12.9379 9.12209 14.0067 9.00921 15.1009 8.83258C14.6793 6.25569 13.9248 3.64002 13.5575 2.44429C13.0509 2.3624 12.5307 2.31977 12 2.31977C11.4693 2.31977 10.9491 2.3624 10.4425 2.44429ZM15.3337 2.90893C15.737 4.305 16.2958 6.42828 16.6448 8.54737C18.1513 8.23703 19.5727 7.85824 20.605 7.56109C19.4986 5.42102 17.6172 3.74662 15.3337 2.90893ZM21.2129 9.01933C20.1222 9.33683 18.5423 9.76328 16.8594 10.1057C16.9295 10.7564 16.9709 11.3958 16.9709 12C16.9709 12.8816 16.8827 13.8411 16.7445 14.8058C18.759 14.3858 20.6068 13.849 21.5557 13.5575C21.6376 13.0509 21.6802 12.5307 21.6802 12C21.6802 10.959 21.5162 9.95751 21.2129 9.01933ZM21.0911 15.3337C19.9166 15.6729 18.229 16.1219 16.4634 16.4634C16.1219 18.229 15.6729 19.9166 15.3337 21.0911C17.9978 20.1138 20.1138 17.9978 21.0911 15.3337ZM13.5576 21.5557C13.849 20.6068 14.3858 18.759 14.8058 16.7445C13.8411 16.8827 12.8816 16.9709 12 16.9709C11.1184 16.9709 10.1589 16.8827 9.19423 16.7445C9.61421 18.759 10.151 20.6068 10.4425 21.5557C10.9491 21.6376 11.4693 21.6802 12 21.6802C12.5307 21.6802 13.0509 21.6376 13.5576 21.5557ZM8.66629 21.0911C8.32707 19.9166 7.8781 18.229 7.53658 16.4634C5.77099 16.1219 4.08335 15.6729 2.90891 15.3337C3.88622 17.9978 6.00216 20.1138 8.66629 21.0911ZM2.44429 13.5575C3.39316 13.849 5.24101 14.3858 7.25548 14.8058C7.1173 13.8411 7.02907 12.8816 7.02907 12C7.02907 11.3958 7.07048 10.7564 7.14056 10.1057C5.45769 9.76328 3.87779 9.33683 2.78712 9.01933C2.48383 9.95751 2.31977 10.959 2.31977 12C2.31977 12.5307 2.3624 13.0509 2.44429 13.5575ZM3.39504 7.56109C4.42731 7.85824 5.84865 8.23703 7.35522 8.54737C7.70416 6.42827 8.26303 4.305 8.66626 2.90893C6.38282 3.74662 4.50139 5.42102 3.39504 7.56109ZM8.68924 10.3888C8.63137 10.9544 8.59884 11.4968 8.59884 12C8.59884 12.9399 8.71224 14.012 8.88985 15.1102C9.98798 15.2878 11.0601 15.4012 12 15.4012C12.9399 15.4012 14.012 15.2878 15.1102 15.1102C15.2878 14.012 15.4012 12.9399 15.4012 12C15.4012 11.4968 15.3686 10.9544 15.3108 10.3888C14.1776 10.5703 13.0348 10.6919 12 10.6919C10.9652 10.6919 9.82236 10.5703 8.68924 10.3888ZM9.67273 0.991173C10.4243 0.833026 11.2029 0.75 12 0.75C12.7971 0.75 13.5757 0.833026 14.3273 0.991174C18.0108 1.76627 21.0281 4.34097 22.42 7.75174C22.9554 9.06356 23.25 10.4983 23.25 12C23.25 12.7971 23.167 13.5757 23.0088 14.3273C22.0943 18.6736 18.6736 22.0943 14.3273 23.0088C13.5757 23.167 12.7971 23.25 12 23.25C11.2029 23.25 10.4243 23.167 9.67273 23.0088C5.32644 22.0943 1.90572 18.6736 0.991173 14.3273C0.833026 13.5757 0.75 12.7971 0.75 12C0.75 10.4972 1.04509 9.06132 1.58123 7.74866C2.97369 4.33943 5.99026 1.76604 9.67273 0.991173Z"/>
+                                        </Viewbox>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Separator -->
+                                <Border Width="1" Background="{DynamicResource Separator}" Margin="4,4,12,4" VerticalAlignment="Stretch"/>
+
+                                <!-- CHECK CONN -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,6,4">
+                                    <TextBlock Text="" FontSize="11" Margin="0,0,0,2"/>
+                                    <Button x:Name="btnCheckConnection" Content="CHECK CONN."
+                                            Style="{StaticResource PrimaryButton}"
+                                            Click="btnCheckConnection_Click" Height="26" Padding="10,0"
+                                            IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
+                                </StackPanel>
+
+                                <!-- MCP CONFIG -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,12,4">
+                                    <TextBlock Text="" FontSize="11" Margin="0,0,0,2"/>
+                                    <Button Content="Set MCP"
+                                            Style="{StaticResource PurpleButton}"
+                                            Click="BtnMcpConfig_Click" Height="26" Padding="10,0"
+                                            ToolTip="Configure AIPDLC SQL MCP environment variables"/>
+                                </StackPanel>
+
+                                <!-- Separator -->
+                                <Border Width="1" Background="{DynamicResource Separator}" Margin="4,4,12,4" VerticalAlignment="Stretch"/>
+
+                                <!-- XDDL Type -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,8,4">
+                                    <TextBlock Text="Log Type" FontFamily="Segoe UI" FontSize="12"
+                                               Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,2"/>
+                                    <ComboBox x:Name="ddlType" Width="155"
+                                              ItemsSource="{Binding Path=TableTypes}"
+                                              SelectedValue="{Binding SelectedTable, Mode=TwoWay}"
+                                              DisplayMemberPath="strName"/>
+                                </StackPanel>
+
+                                <!-- Change Log ID -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,0,4"
+                                            IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}">
+                                    <TextBlock Text="Change Log ID" FontFamily="Segoe UI" FontSize="12"
+                                               Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="txtChangeLogID" Width="110"/>
+                                </StackPanel>
+                            </WrapPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- ── ROW 1: INFO BAR + PATH BAR ── -->
+                    <Grid Grid.Row="1" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Info card (Credentials / Version / IM Name) -->
+                        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <!-- Credentials label + info icon -->
+                                <TextBlock Text="Credentials:" FontFamily="Segoe UI" FontSize="13"
+                                           Foreground="{DynamicResource SectionLabel}" VerticalAlignment="Center"
+                                           Margin="0,0,4,0"
+                                           Visibility="{Binding CredentialHasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
+                                <Border Width="20" Height="20" Background="Transparent" Cursor="Help"
+                                        Margin="0,0,10,0"
+                                        ToolTip="{Binding Path=SelectedItem.strCredentials, ElementName=ddlInstances, Mode=OneWay}"
+                                        Visibility="{Binding CredentialHasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                                    <Viewbox Stretch="Uniform" Width="14" Height="14">
+                                        <Path Fill="{StaticResource AccentBrush}"
+                                              Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                                    </Viewbox>
+                                </Border>
+
+                                <!-- Login button -->
+                                <Button x:Name="btnLogin" Height="24" Padding="10,0" Margin="0,0,10,0"
+                                        ToolTip="{Binding Path=SelectedItem.strURL, ElementName=ddlInstances, Mode=OneWay}"
+                                        Visibility="{Binding CanLogin, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"
+                                        Click="BtnLogin_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="🔗" FontSize="13" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                        <TextBlock Text="LOGIN" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <TextBlock Text="Version:" FontFamily="Segoe UI" FontSize="13"
+                                           Foreground="{DynamicResource SectionLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBox x:Name="txtVersion"
+                                         Text="{Binding Path=SelectedItem.strBuildVersion, ElementName=ddlInstances, Mode=OneWay}"
+                                         Width="140" ToolTip="Build Version"
+                                         IsReadOnly="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
+
+                                <Border Width="1" Background="{DynamicResource Separator}" Margin="10,2"/>
+
+                                <TextBlock Text="I.M. Name:" FontFamily="Segoe UI" FontSize="13"
+                                           Foreground="{DynamicResource SectionLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBox x:Name="txtIMName"
+                                         Text="{Binding Path=SelectedItem.strIMName, ElementName=ddlInstances, Mode=OneWay}"
+                                         Width="300" ToolTip="Implementation Manager Name"
+                                         IsReadOnly="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
+
+                                <!-- Build details button -->
+                                <Button Name="btnGetBuildDetails" Width="26" Height="26"
+                                        Background="Transparent" BorderThickness="0"
+                                        ToolTip="Get ALIS DX Build Information"
+                                        Click="btnGetBuildDetails_Click" Margin="6,0,0,0"
+                                        Visibility="{Binding IsUpgradeProject, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="4">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="bg" Property="Background" Value="{StaticResource NavItemHover}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                    <Viewbox Stretch="Uniform" Height="16">
+                                        <Path x:Name="BuildIconPath" Fill="{StaticResource AccentBrush}"
+                                              Data="M15 3.622v8.512L11.5 15l-5.425-1.975v1.958L3.004 10.97l8.951.7V4.005L15 3.622zm-2.984.428L6.994 1v2.001L2.382 4.356 1 6.13v4.029l1.978.873V5.869l9.038-1.818z"/>
+                                    </Viewbox>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Path card -->
+                        <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Output Path:" FontFamily="Segoe UI" FontSize="13"
+                                           Foreground="{DynamicResource SectionLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox Grid.Column="1" x:Name="txtPath" Text="G:\DEV_ALIS_II_PROCEDURES"
+                                         VerticalAlignment="Center"/>
+                                <Button Grid.Column="2" Content="BROWSE" Name="btnBrowse" Click="btnBrowse_Click"
+                                        Margin="6,0,4,0" Height="26"/>
+                                <Button Grid.Column="3" Content="OPEN" Name="btnOpenFolder" Click="btnOpenFolder_Click"
+                                        Height="26"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- ── ROW 2: ACTION TOOLBAR ── -->
+                    <Border Grid.Row="2" Margin="0,0,0,8"
+                            Background="{DynamicResource ToolbarBackground}"
+                            BorderBrush="{DynamicResource ToolbarBorder}"
+                            BorderThickness="1" CornerRadius="6" Padding="8,6">
+                        <StackPanel Orientation="Horizontal"
+                                    IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}">
+                            <Button x:Name="btnCopy" Content="📋  COPY" Height="30"
+                                    Click="btnCopy_Click" Padding="12,0" Margin="0,0,4,0"/>
+                            <Button Content="⚙  WRITE STORED PROCEDURES" Height="30"
+                                    Name="btnWriteSP" Click="btnWriteSP_Click"
+                                    Style="{StaticResource PrimaryButton}" Padding="12,0" Margin="0,0,4,0"/>
+
+                            <Border Width="1" Background="{DynamicResource Separator}" Margin="6,4"
+                                    Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
+
+                            <Button Content="📊  EXTRACT DATA" Height="30"
+                                    Name="btnExtractData" Click="btnExtractData_Click"
+                                    Style="{StaticResource PrimaryButton}" Padding="12,0" Margin="0,0,4,0"
+                                    Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
+                            <Button Content="🌐  EXTRACT FOR ALL CLIENTS" Height="30"
+                                    Name="btnExtractDataForAll" Click="btnExtractDataForAll_Click"
+                                    Padding="12,0" Margin="0,0,8,0"
+                                    Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
+                            <CheckBox Content="Exclude UAT" Name="chkExcludeUAT"
+                                      IsChecked="{Binding IsExcludeUAT}"
+                                      VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="13"
+                                      Foreground="{DynamicResource TextSecondary}"
+                                      Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ── ROW 3: OUTPUT CONSOLE ── -->
+                    <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Console header -->
+                            <Border Grid.Row="0" Background="{DynamicResource NavBackground}"
+                                    BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1"
+                                    CornerRadius="6,6,0,0" Padding="12,7">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="10" Height="10" Fill="#E74C3C" Margin="0,0,5,0"/>
+                                    <Ellipse Width="10" Height="10" Fill="#F39C12" Margin="0,0,5,0"/>
+                                    <Ellipse Width="10" Height="10" Fill="#27AE60" Margin="0,0,12,0"/>
+                                    <TextBlock Text="OUTPUT / SQL EDITOR" Style="{StaticResource SectionLabelStyle}"
+                                               VerticalAlignment="Center" Margin="0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Console body — AvalonEdit with SQL highlighting, line numbers, Ctrl+F -->
+                            <avalon:TextEditor x:Name="txtEditor" Grid.Row="1"
+                                     ShowLineNumbers="True"
+                                     SyntaxHighlighting="TSQL"
+                                     WordWrap="True"
+                                     Background="{DynamicResource OutputBackground}"
+                                     Foreground="{DynamicResource TextPrimary}"
+                                     FontFamily="Cascadia Code, Consolas, Courier New" FontSize="18"
+                                     BorderThickness="0" Padding="12,10"/>
+                        </Grid>
+                    </Border>
+
+                </Grid>
+            </Grid>
+        </DockPanel>
     </Grid>
 </Window>

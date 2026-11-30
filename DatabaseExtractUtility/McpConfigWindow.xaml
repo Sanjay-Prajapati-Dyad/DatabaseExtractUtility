@@ -1,0 +1,108 @@
+<Window x:Class="DatabaseExtractUtility.McpConfigWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Configure AIPDLC SQL MCP"
+        Width="500" Height="370"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppBackground}"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{DynamicResource SectionLabel}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="MinWidth" Value="120"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="12"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="16"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="AIPDLC SQL MCP CONFIGURATION" FontSize="11" FontWeight="SemiBold"
+                       Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,4"/>
+            <TextBlock Text="Set Windows user environment variables used by the SQL MCP server."
+                       FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- Instance picker -->
+        <Border Grid.Row="2" Background="{DynamicResource CardBackground}"
+                BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="6" Padding="12,10">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Select Instance:" Style="{StaticResource FieldLabel}" FontSize="13"
+                           Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold"/>
+                <ComboBox x:Name="cboInstance" MinWidth="300"
+                          DisplayMemberPath="strFullName"
+                          SelectionChanged="CboInstance_SelectionChanged"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Env var preview -->
+        <Border Grid.Row="4" Background="{DynamicResource CardBackground}"
+                BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="6" Padding="12,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="160"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- DB_SERVER -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="DB_SERVER" Style="{StaticResource FieldLabel}" Margin="0,3,10,3"/>
+                <TextBox Grid.Row="0" Grid.Column="1" x:Name="txtMcpServer" IsReadOnly="True" Margin="0,3,0,3"/>
+
+                <!-- DB_NAME -->
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="DB_NAME" Style="{StaticResource FieldLabel}" Margin="0,3,10,3"/>
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="txtMcpName" IsReadOnly="True" Margin="0,3,0,3"/>
+
+                <!-- DB_USER -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="DB_USER" Style="{StaticResource FieldLabel}" Margin="0,3,10,3"/>
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="txtMcpUser" IsReadOnly="True" Margin="0,3,0,3"/>
+
+                <!-- DB_PASSWORD -->
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="DB_PASSWORD" Style="{StaticResource FieldLabel}" Margin="0,3,10,3"/>
+                <TextBox Grid.Row="3" Grid.Column="1" x:Name="txtMcpPassword" IsReadOnly="True" Margin="0,3,0,3"/>
+
+                <!-- DB_PORT (fixed) -->
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="DB_PORT" Style="{StaticResource FieldLabel}" Margin="0,3,10,3"/>
+                <TextBox Grid.Row="4" Grid.Column="1" Text="1433" IsReadOnly="True"
+                         Foreground="{DynamicResource TextDisabled}" Margin="0,3,0,3"
+                         ToolTip="Port is always 1433 — same for all instances"/>
+
+                <!-- AUTH_TYPE (fixed) -->
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="AUTH_TYPE" Style="{StaticResource FieldLabel}" Margin="0,3,10,3"/>
+                <TextBox Grid.Row="5" Grid.Column="1" Text="sql" IsReadOnly="True"
+                         Foreground="{DynamicResource TextDisabled}" Margin="0,3,0,3"
+                         ToolTip="Authentication type is always sql (SQL Server auth)"/>
+            </Grid>
+        </Border>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Width="80" Height="30" Margin="0,0,8,0"
+                    Click="BtnCancel_Click"/>
+            <Button x:Name="btnSetMcp" Content="Set MCP Config" Height="30" Padding="16,0"
+                    Style="{StaticResource PurpleButton}"
+                    Click="BtnSetMcp_Click" IsEnabled="False"/>
+        </StackPanel>
+    </Grid>
+</Window>

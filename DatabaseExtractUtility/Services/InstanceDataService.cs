@@ -234,26 +234,38 @@ namespace DatabaseExtractUtility.Services
         private void OnInstancesReloaded(int count)
         {
             var handler = InstancesReloaded;
-            if (handler != null)
+            if (handler == null) return;
+
+            var args = new InstancesLoadedEventArgs(count, _lastLoadTime);
+            var dispatcher = Application.Current?.Dispatcher;
+
+            if (dispatcher == null || dispatcher.CheckAccess())
             {
-                // Invoke on UI thread if needed
-                Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
-                {
-                    handler.Invoke(this, new InstancesLoadedEventArgs(count, _lastLoadTime));
-                }));
+                // Already on UI thread — fire synchronously so callers see updated state immediately
+                handler.Invoke(this, args);
+            }
+            else
+            {
+                // Background thread (e.g. FileSystemWatcher timer) — marshal synchronously to UI thread
+                dispatcher.Invoke(() => handler.Invoke(this, args));
             }
         }
 
         private void OnLoadError(Exception ex)
         {
             var handler = LoadError;
-            if (handler != null)
+            if (handler == null) return;
+
+            var args = new InstancesLoadErrorEventArgs(ex, _filePath);
+            var dispatcher = Application.Current?.Dispatcher;
+
+            if (dispatcher == null || dispatcher.CheckAccess())
             {
-                // Invoke on UI thread if needed
-                Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
-                {
-                    handler.Invoke(this, new InstancesLoadErrorEventArgs(ex, _filePath));
-                }));
+                handler.Invoke(this, args);
+            }
+            else
+            {
+                dispatcher.Invoke(() => handler.Invoke(this, args));
             }
         }
 

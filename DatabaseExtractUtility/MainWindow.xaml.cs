@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Configuration;
+using Microsoft.Win32;
 using System.Data;
 using System.Data.SqlClient;
 using System.Diagnostics;
@@ -19,6 +21,8 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 using DatabaseExtractUtility.Services;
+using ICSharpCode.AvalonEdit.Highlighting;
+using ICSharpCode.AvalonEdit.Search;
 
 namespace DatabaseExtractUtility
 {
@@ -41,6 +45,24 @@ namespace DatabaseExtractUtility
             this.DataContext = viewModel;
             SetEyeIcon(closed: true);
             SetCopyIcon(copy: true);
+            SearchPanel.Install(txtEditor);
+
+            // Restore persisted dark-mode preference
+            _isDarkMode = Properties.Settings.Default.IsDarkMode;
+            if (_isDarkMode)
+            {
+                var dicts = Application.Current.Resources.MergedDictionaries;
+                var light = dicts.FirstOrDefault(d => d.Source != null && d.Source.OriginalString == "LightTheme.xaml");
+                if (light != null) dicts.Remove(light);
+                dicts.Add(new ResourceDictionary { Source = new Uri("DarkTheme.xaml", UriKind.Relative) });
+                Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Loaded,
+                    new Action(() =>
+                    {
+                        if (btnDarkMode != null) btnDarkMode.Content = "☀";
+                        ApplyEditorTheme(true);
+                    }));
+            }
         }
 
         private bool isUpdating = false;
@@ -67,6 +89,7 @@ namespace DatabaseExtractUtility
 
             SetEyeIcon(closed: true);
         }
+
 
         private void txtPassword_PasswordChanged(object sender, RoutedEventArgs e)
         {
@@ -874,6 +897,162 @@ namespace DatabaseExtractUtility
         {
             string uri = "aliscwp:Alis%3dQT4%2bLAveSFj8XvDiLHOo%2fnHu8pf3xlSUJwW34WsosGfMkOtKUDF5Rwh5cZlarZHpLHrv0ZlPBhWdwLT5WXmyXwg1xh0AVrYZbwteO57FWWWgokwCG5wU2R6BhXDM0ecsaOkHDQAzly9fkff4Ia%2fhQ3%2f2NRV0lsXZA%2fB5YiRCKzuIs87tHcSniF%2fYK1d7gszzJhIBOq1Df60dFErTfvvVlVRWfQ02CBjShSrBQzkpcDVXvFpcYqpVdslB76ImWbMlQGW%2bGJSpbOTNm9IAVMYPmeaQOPaSWz2nHnD%2bHVLwDOQeWN%2bySdS6sU9Tqxvt0Q6m5jpI8jtntCrXnzm96gKK2M1u4rJNclL0pWN6Tp4EE1Wvma7vdOs%2bID0yoV%2bdEzBaH5KCUHBTdF2wDs%2bx%2buoupiPXk4DO6AAo%2f29Td8r4fyM%2bwpLND8m7jlRm2NGQ2uuadhBwaF36jvPJq%2b%2bOqwHugTj9nbIA2rad5%2fo%2b%2bz%2bhBIccxh8UVT5TVzo5ahj%2f52msllUbmL52%2fHg3Y34d6beUlZoNj8gzC7kaQzxzs%2bizrnQIKLlr%2f67DngoIxtcYAbNVUEeawAe%2fGr9ShDJiJ6dXB9DVeNpcRjH6rh8J%2bx8xbHgzjWciwpoymSKPJNYMVJZjf49bpAKtWO%2bqIKIFqO0qiQ%3d%3d";
             Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+        }
+
+        private void BtnLogin_Click(object sender, RoutedEventArgs e)
+        {
+            var instance = ddlInstances.SelectedItem as Instance;
+            if (instance == null || string.IsNullOrWhiteSpace(instance.strURL)) return;
+
+            // Parse credentials — support "user/pass", "user:pass", "user / pass", "user | pass"
+            string raw = instance.strCredentials ?? "";
+            string username = string.Empty;
+            string password = raw;
+
+            foreach (var sep in new[] { " / ", " | ", ":", "/" })
+            {
+                int idx = raw.IndexOf(sep, StringComparison.Ordinal);
+                if (idx > 0)
+                {
+                    username = raw.Substring(0, idx).Trim();
+                    password = raw.Substring(idx + sep.Length).Trim();
+                    break;
+                }
+            }
+
+            // Open the site in the default browser
+            Process.Start(new ProcessStartInfo(instance.strURL) { UseShellExecute = true });
+
+            // Show always-on-top credential helper so user can copy username + password
+            new LoginHelperWindow(instance.strFullName, username, password) { Owner = this }.Show();
+        }
+
+        private void BtnAddInstance_Click(object sender, RoutedEventArgs e)
+        {
+            new AddInstanceWindow() { Owner = this }.ShowDialog();
+        }
+
+        private void BtnMcpConfig_Click(object sender, RoutedEventArgs e)
+        {
+            var instance = ddlInstances.SelectedItem as Instance;
+            if (instance == null) return;
+
+            try
+            {
+                bool broadcast = string.Equals(
+                    ConfigurationManager.AppSettings["McpConfigBroadcastChange"], "true",
+                    StringComparison.OrdinalIgnoreCase);
+
+                if (broadcast)
+                {
+                    // Slow path: also notifies all running apps of the change.
+                    Environment.SetEnvironmentVariable("AIPDLC_SQL_MCP_DB_SERVER",   instance.strServer,   EnvironmentVariableTarget.User);
+                    Environment.SetEnvironmentVariable("AIPDLC_SQL_MCP_DB_NAME",     instance.strDatabase, EnvironmentVariableTarget.User);
+                    Environment.SetEnvironmentVariable("AIPDLC_SQL_MCP_DB_USER",     instance.strUserId,   EnvironmentVariableTarget.User);
+                    Environment.SetEnvironmentVariable("AIPDLC_SQL_MCP_DB_PASSWORD", instance.strPassword, EnvironmentVariableTarget.User);
+                    Environment.SetEnvironmentVariable("AIPDLC_SQL_MCP_DB_PORT",     "1433",               EnvironmentVariableTarget.User);
+                    Environment.SetEnvironmentVariable("AIPDLC_SQL_MCP_AUTH_TYPE",   "sql",                EnvironmentVariableTarget.User);
+                }
+                else
+                {
+                    // Fast path: registry-only write, no WM_SETTINGCHANGE broadcast.
+                    using (var regKey = Registry.CurrentUser.OpenSubKey("Environment", writable: true))
+                    {
+                        regKey.SetValue("AIPDLC_SQL_MCP_DB_SERVER",   instance.strServer);
+                        regKey.SetValue("AIPDLC_SQL_MCP_DB_NAME",     instance.strDatabase);
+                        regKey.SetValue("AIPDLC_SQL_MCP_DB_USER",     instance.strUserId);
+                        regKey.SetValue("AIPDLC_SQL_MCP_DB_PASSWORD", instance.strPassword);
+                        regKey.SetValue("AIPDLC_SQL_MCP_DB_PORT",     "1433");
+                        regKey.SetValue("AIPDLC_SQL_MCP_AUTH_TYPE",   "sql");
+                    }
+                }
+
+                MessageBox.Show($"MCP environment variables set for:\n{instance.strFullName}\n\nRestart Claude Code for changes to take effect.",
+                    "MCP Config Applied", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to set environment variables:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private bool _isDarkMode = false;
+
+        // Stores the original light-mode foreground brush for each named highlighting colour.
+        // HighlightingManager returns a singleton — we mutate it in place and restore on light switch.
+        private static bool _originalEditorColorsStored = false;
+        private static readonly Dictionary<string, HighlightingBrush> _originalEditorForegrounds =
+            new Dictionary<string, HighlightingBrush>();
+
+        private void ApplyEditorTheme(bool isDark)
+        {
+            var def = HighlightingManager.Instance.GetDefinition("TSQL");
+            if (def == null) return;
+
+            // Capture originals once before the first mutation
+            if (!_originalEditorColorsStored)
+            {
+                foreach (var c in def.NamedHighlightingColors)
+                    _originalEditorForegrounds[c.Name] = c.Foreground;
+                _originalEditorColorsStored = true;
+            }
+
+            if (isDark)
+            {
+                // VS Code Dark+ palette
+                var darkPalette = new Dictionary<string, Color>
+                {
+                    { "Comment",  Color.FromRgb(0x6A, 0x99, 0x55) },
+                    { "String",   Color.FromRgb(0xCE, 0x91, 0x78) },
+                    { "Keywords", Color.FromRgb(0x56, 0x9C, 0xD6) },
+                    { "Functions",Color.FromRgb(0xDC, 0xDC, 0xAA) },
+                    { "Datatypes",Color.FromRgb(0x4E, 0xC9, 0xB0) },
+                };
+                foreach (var c in def.NamedHighlightingColors)
+                {
+                    Color col;
+                    if (!darkPalette.TryGetValue(c.Name, out col))
+                        col = Color.FromRgb(0xD4, 0xD4, 0xD4);
+                    c.Foreground = new SimpleHighlightingBrush(col);
+                }
+                txtEditor.LineNumbersForeground = new SolidColorBrush(Color.FromRgb(0x85, 0x85, 0x85));
+            }
+            else
+            {
+                foreach (var c in def.NamedHighlightingColors)
+                {
+                    HighlightingBrush orig;
+                    if (_originalEditorForegrounds.TryGetValue(c.Name, out orig))
+                        c.Foreground = orig;
+                }
+                txtEditor.LineNumbersForeground = new SolidColorBrush(Color.FromRgb(0x23, 0x78, 0x93));
+            }
+
+            txtEditor.TextArea.TextView.Redraw();
+        }
+
+        private void BtnDarkMode_Click(object sender, RoutedEventArgs e)
+        {
+            _isDarkMode = !_isDarkMode;
+            var btn = sender as Button;
+
+            var dicts = Application.Current.Resources.MergedDictionaries;
+            var current = dicts.FirstOrDefault(d =>
+                d.Source != null &&
+                (d.Source.OriginalString == "LightTheme.xaml" || d.Source.OriginalString == "DarkTheme.xaml"));
+            if (current != null)
+                dicts.Remove(current);
+
+            dicts.Add(new ResourceDictionary
+            {
+                Source = new Uri(_isDarkMode ? "DarkTheme.xaml" : "LightTheme.xaml", UriKind.Relative)
+            });
+
+            if (btn != null) btn.Content = _isDarkMode ? "☀" : "🌙";
+            ApplyEditorTheme(_isDarkMode);
+
+            Properties.Settings.Default.IsDarkMode = _isDarkMode;
+            Properties.Settings.Default.Save();
         }
 
         // Utility to normalize strings for comparison

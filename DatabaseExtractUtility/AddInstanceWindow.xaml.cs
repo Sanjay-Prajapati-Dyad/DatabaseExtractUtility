@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Configuration;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Controls;
 using System.Xml.Linq;
 using DatabaseExtractUtility.Services;
 
@@ -24,10 +26,53 @@ namespace DatabaseExtractUtility
 
         private bool _editMode;
         private string _originalStrUrl;
+        private string _originalId;
 
         public AddInstanceWindow()
         {
             InitializeComponent();
+            PopulateCopyFromComboBox();
+        }
+
+        public AddInstanceWindow(string defaultUserId, string defaultPassword)
+        {
+            InitializeComponent();
+            PopulateCopyFromComboBox();
+            txtUserId.Text = defaultUserId;
+            pwdPassword.Password = defaultPassword;
+            txtPassword.Text     = defaultPassword;
+        }
+
+        // Parallel list: index 0 = null (placeholder), indices 1+ map to instances
+        private List<Instance> _copyInstances = new List<Instance>();
+
+        private void PopulateCopyFromComboBox()
+        {
+            _copyInstances.Clear();
+            cboCopyFromInstance.Items.Clear();
+
+            _copyInstances.Add(null); // index 0 = placeholder
+            cboCopyFromInstance.Items.Add("— Select an instance —");
+
+            var instances = InstanceDataService.Instance.GetInstances()
+                .OrderBy(i => i.alisVersion.ToString())
+                .ThenBy(i => i.strFullName)
+                .ToList();
+
+            foreach (var inst in instances)
+            {
+                _copyInstances.Add(inst);
+                cboCopyFromInstance.Items.Add(inst.FullNameWithInstanceType);
+            }
+
+            cboCopyFromInstance.SelectedIndex = 0;
+        }
+
+        private Instance GetSelectedCopyInstance()
+        {
+            int idx = cboCopyFromInstance.SelectedIndex;
+            if (idx <= 0 || _copyInstances == null || idx >= _copyInstances.Count) return null;
+            return _copyInstances[idx];
         }
 
         public AddInstanceWindow(Instance instanceToEdit)
@@ -36,6 +81,7 @@ namespace DatabaseExtractUtility
 
             _editMode = true;
             _originalStrUrl = instanceToEdit.strURL ?? "";
+            _originalId = instanceToEdit.Id;
 
             // Switch window chrome
             Title = "Edit Instance";
@@ -52,11 +98,17 @@ namespace DatabaseExtractUtility
             txtServer.Text      = instanceToEdit.strServer ?? "";
             txtDatabase.Text    = instanceToEdit.strDatabase ?? "";
             txtUserId.Text      = instanceToEdit.strUserId ?? "";
-            txtPassword.Text    = instanceToEdit.strPassword ?? "";
+            pwdPassword.Password = instanceToEdit.strPassword ?? "";
+            txtPassword.Text     = instanceToEdit.strPassword ?? "";
             txtUrl.Text         = instanceToEdit.strURL ?? "";
             txtBuildVersion.Text = instanceToEdit.strBuildVersion ?? "";
             txtImName.Text      = instanceToEdit.strIMName ?? "";
-            txtCredentials.Text = instanceToEdit.strCredentials ?? "";
+            string cred = instanceToEdit.strCredentials ?? "";
+            int credSlash = cred.IndexOf('/');
+            txtCredentialUser.Text          = credSlash >= 0 ? cred.Substring(0, credSlash) : cred;
+            string credPwd                  = credSlash >= 0 ? cred.Substring(credSlash + 1) : "";
+            pwdCredentialPassword.Password  = credPwd;
+            txtCredentialPassword.Text      = credPwd;
 
             txtBuildReleaseDate.Text = instanceToEdit.strBuildReleaseDate ?? "";
 
@@ -80,6 +132,110 @@ namespace DatabaseExtractUtility
             else                                                                cboInstanceType.SelectedIndex = 0; // PROD
         }
 
+        private void ShowCopyWarning()
+        {
+            bdCopyWarning.Visibility = Visibility.Visible;
+            tbCopyWarningText.BeginAnimation(System.Windows.Controls.TextBlock.ForegroundProperty, null);
+            tbCopyWarningText.Foreground = System.Windows.Media.Brushes.White;
+        }
+
+        private void HideCopyWarning()
+        {
+            if (bdCopyWarning != null) bdCopyWarning.Visibility = Visibility.Collapsed;
+        }
+
+        private void CboCopyFromInstance_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            HideCopyWarning();
+            if (cboCopyFromInstance.SelectedIndex <= 0)
+                ResetCopyFields();
+        }
+
+        private void CboCopyFromInstance_DropDownClosed(object sender, EventArgs e)
+        {
+            HideCopyWarning();
+            if (cboCopyFromInstance.SelectedIndex <= 0)
+                ResetCopyFields();
+        }
+
+        private void ResetCopyFields()
+        {
+            txtDividerLabel.Visibility = Visibility.Collapsed;
+            txtStrName.Text     = "";
+            txtStrFullName.Text = "";
+            txtServer.Text      = "";
+            txtDatabase.Text    = "";
+            txtUserId.Text      = "ieng_dev";
+            pwdPassword.Password  = "";
+            txtPassword.Text      = "";
+            txtUrl.Text         = "";
+            txtBuildVersion.Text  = "";
+            txtBuildReleaseDate.Text = "";
+            txtImName.Text      = "N/A";
+            txtCredentialUser.Text         = "";
+            pwdCredentialPassword.Password = "";
+            txtCredentialPassword.Text     = "";
+            chkVpnRequired.IsChecked = false;
+            chkActive.IsChecked      = true;
+            cboAlisVersion.SelectedIndex   = 2; // DX (window default)
+            cboInstanceType.SelectedIndex  = 0; // PROD
+        }
+
+        private void BtnCopyFromInstance_Click(object sender, RoutedEventArgs e)
+        {
+            var src = GetSelectedCopyInstance();
+            if (src == null)
+            {
+                ShowCopyWarning();
+                return;
+            }
+            HideCopyWarning();
+
+            // Copy all connection/config fields
+            txtServer.Text        = src.strServer ?? "";
+            txtDatabase.Text      = src.strDatabase ?? "";
+            txtUserId.Text        = src.strUserId ?? "";
+            pwdPassword.Password  = src.strPassword ?? "";
+            txtPassword.Text      = src.strPassword ?? "";
+            txtUrl.Text           = src.strURL ?? "";
+            txtBuildVersion.Text  = src.strBuildVersion ?? "";
+            txtBuildReleaseDate.Text = src.strBuildReleaseDate ?? "";
+            txtImName.Text        = src.strIMName ?? "";
+            chkVpnRequired.IsChecked = src.VpnRequired;
+            chkActive.IsChecked      = src.flg_active;
+
+            // Credentials
+            string credUser = src.CredentialUser;
+            string credPwd  = src.CredentialPassword;
+            txtCredentialUser.Text          = credUser;
+            pwdCredentialPassword.Password  = credPwd;
+            txtCredentialPassword.Text      = credPwd;
+
+            // ALIS version
+            switch (src.alisVersion)
+            {
+                case ALISVersion.Sapphire: cboAlisVersion.SelectedIndex = 1; break;
+                case ALISVersion.DX:       cboAlisVersion.SelectedIndex = 2; break;
+                default:                   cboAlisVersion.SelectedIndex = 0; break;
+            }
+
+            // Instance type
+            string it = src.InstanceType ?? "";
+            if      (it.Equals("LIVE",     StringComparison.OrdinalIgnoreCase)) cboInstanceType.SelectedIndex = 1;
+            else if (it.Equals("PRE-PROD", StringComparison.OrdinalIgnoreCase)) cboInstanceType.SelectedIndex = 2;
+            else if (it.Equals("UAT",      StringComparison.OrdinalIgnoreCase)) cboInstanceType.SelectedIndex = 3;
+            else if (it.Equals("DEV",      StringComparison.OrdinalIgnoreCase)) cboInstanceType.SelectedIndex = 4;
+            else                                                                 cboInstanceType.SelectedIndex = 0;
+
+            // Copy name fields too — user can edit before saving
+            txtStrName.Text     = src.strName     ?? "";
+            txtStrFullName.Text = src.strFullName ?? "";
+
+            // Reveal the fields divider now that fields are populated
+            txtDividerLabel.Visibility = Visibility.Visible;
+            txtStrName.Focus();
+        }
+
         private void BtnParse_Click(object sender, RoutedEventArgs e)
         {
             string body = txtEmailBody.Text;
@@ -96,22 +252,39 @@ namespace DatabaseExtractUtility
             if (versionMatch.Success) txtBuildVersion.Text = versionMatch.Groups[1].Value.Trim();
 
             // URL — strip path, keep origin only (https://host)
-            if (urlMatch.Success)     txtUrl.Text          = urlMatch.Groups[1].Value.Trim();
+            if (urlMatch.Success) txtUrl.Text = urlMatch.Groups[1].Value.Trim();
 
-            // InstanceType from subject / body keywords
-            if (Regex.IsMatch(body, @"Pre-?Production", RegexOptions.IgnoreCase))
-                cboInstanceType.SelectedIndex = 1; // PRE-PROD
-            else if (Regex.IsMatch(body, @"\bProduction\b", RegexOptions.IgnoreCase))
+            string parsedUrl = txtUrl.Text.ToLowerInvariant();
+            string parsedVer = txtBuildVersion.Text.Trim();
+
+            // InstanceType — driven by URL
+            // Order: PROD(0), LIVE(1), PRE-PROD(2), UAT(3), DEV(4)
+            if (parsedUrl.Contains("prod-alis-"))
                 cboInstanceType.SelectedIndex = 0; // PROD
-            else if (Regex.IsMatch(body, @"\bUAT\b",        RegexOptions.IgnoreCase))
-                cboInstanceType.SelectedIndex = 2; // UAT
+            else if (parsedUrl.Contains("test") || parsedUrl.Contains("uat"))
+                cboInstanceType.SelectedIndex = 3; // UAT
             else
-                cboInstanceType.SelectedIndex = 3; // DEV
+                cboInstanceType.SelectedIndex = 1; // LIVE
 
-            // ALIS version
-            if      (Regex.IsMatch(body, @"\bDX\b",       RegexOptions.IgnoreCase)) cboAlisVersion.SelectedIndex = 2;
-            else if (Regex.IsMatch(body, @"\bSapphire\b", RegexOptions.IgnoreCase)) cboAlisVersion.SelectedIndex = 1;
-            else                                                                     cboAlisVersion.SelectedIndex = 0;
+            // ALIS version — driven by version number prefix + URL keyword
+            // DX:       version starts with 4.1.  OR url contains "dx"
+            // Sapphire: version starts with 1.4.  AND url contains "sapphire"
+            // Emerald:  version starts with 1.4.  AND url contains "emerald"  (default for 1.4.)
+            bool verIs41  = parsedVer.StartsWith("4.1.");
+            bool verIs14  = parsedVer.StartsWith("1.4.");
+            bool urlHasDx       = parsedUrl.Contains("dx");
+            bool urlHasSapphire = parsedUrl.Contains("sapphire");
+            bool urlHasEmerald  = parsedUrl.Contains("emerald");
+
+            if (verIs41 || urlHasDx)
+                cboAlisVersion.SelectedIndex = 2; // DX
+            else if (verIs14 && urlHasSapphire)
+                cboAlisVersion.SelectedIndex = 1; // Sapphire
+            else
+                cboAlisVersion.SelectedIndex = 0; // Emerald
+
+            // Reveal the fields divider now that fields are populated
+            txtDividerLabel.Visibility = Visibility.Visible;
 
             // Auto-generate strName / strFullName suggestion
             string ver      = txtBuildVersion.Text;
@@ -143,6 +316,30 @@ namespace DatabaseExtractUtility
                 using (var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                     doc = XDocument.Load(fs);
 
+                // Duplicate check: same Server+Database or same non-N/A URL
+                string newServer   = txtServer.Text.Trim();
+                string newDatabase = txtDatabase.Text.Trim();
+                string newUrl      = txtUrl.Text.Trim();
+
+                var duplicate = doc.Root.Elements("Instance").FirstOrDefault(el =>
+                {
+                    bool sameDb = string.Equals((string)el.Element("strServer"),   newServer,   StringComparison.OrdinalIgnoreCase)
+                               && string.Equals((string)el.Element("strDatabase"), newDatabase, StringComparison.OrdinalIgnoreCase);
+                    bool sameUrl = !string.IsNullOrEmpty(newUrl)
+                               && !newUrl.Equals("N/A", StringComparison.OrdinalIgnoreCase)
+                               && string.Equals((string)el.Element("strURL"), newUrl, StringComparison.OrdinalIgnoreCase);
+                    return sameDb || sameUrl;
+                });
+
+                if (duplicate != null)
+                {
+                    string existingName = (string)duplicate.Element("strFullName") ?? (string)duplicate.Element("strName") ?? "unknown";
+                    MessageBox.Show(
+                        $"An instance with the same Server/Database or URL already exists:\n\n\"{existingName}\"\n\nPlease edit that instance instead.",
+                        "Duplicate Instance", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
                 doc.Root.Add(BuildXElement());
                 doc.Save(filePath);
 
@@ -172,12 +369,42 @@ namespace DatabaseExtractUtility
                 using (var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                     doc = XDocument.Load(fs);
 
-                var existing = doc.Root.Elements("Instance")
-                    .FirstOrDefault(el => (string)el.Element("strURL") == _originalStrUrl);
+                var existing = !string.IsNullOrEmpty(_originalId)
+                    ? doc.Root.Elements("Instance").FirstOrDefault(el => (string)el.Element("Id") == _originalId)
+                    : null;
+
+                if (existing == null)
+                    existing = doc.Root.Elements("Instance")
+                        .FirstOrDefault(el => (string)el.Element("strURL") == _originalStrUrl);
 
                 if (existing == null)
                 {
-                    MessageBox.Show("Could not find instance with URL:\n" + _originalStrUrl, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("Could not find instance to update.\nIt may have been deleted or moved.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                // Duplicate check: same Server+Database or same non-N/A URL on a DIFFERENT instance
+                string newServer   = txtServer.Text.Trim();
+                string newDatabase = txtDatabase.Text.Trim();
+                string newUrl      = txtUrl.Text.Trim();
+
+                var duplicate = doc.Root.Elements("Instance").FirstOrDefault(el =>
+                {
+                    if ((string)el.Element("Id") == _originalId) return false; // skip self
+                    bool sameDb = string.Equals((string)el.Element("strServer"),   newServer,   StringComparison.OrdinalIgnoreCase)
+                               && string.Equals((string)el.Element("strDatabase"), newDatabase, StringComparison.OrdinalIgnoreCase);
+                    bool sameUrl = !string.IsNullOrEmpty(newUrl)
+                               && !newUrl.Equals("N/A", StringComparison.OrdinalIgnoreCase)
+                               && string.Equals((string)el.Element("strURL"), newUrl, StringComparison.OrdinalIgnoreCase);
+                    return sameDb || sameUrl;
+                });
+
+                if (duplicate != null)
+                {
+                    string existingName = (string)duplicate.Element("strFullName") ?? (string)duplicate.Element("strName") ?? "unknown";
+                    MessageBox.Show(
+                        $"Another instance with the same Server/Database or URL already exists:\n\n\"{existingName}\"\n\nPlease use a unique Server/Database combination or URL.",
+                        "Duplicate Instance", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -220,19 +447,22 @@ namespace DatabaseExtractUtility
             string alisVer  = (cboAlisVersion.SelectedItem  as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "DX";
             string instType = (cboInstanceType.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "PROD";
 
+            string id = !string.IsNullOrEmpty(_originalId) ? _originalId : Guid.NewGuid().ToString();
+
             return new XElement("Instance",
+                new XElement("Id",                 id),
                 new XElement("flg_active",         chkActive.IsChecked == true ? "true" : "false"),
                 new XElement("strName",             txtStrName.Text.Trim()),
                 new XElement("strFullName",         txtStrFullName.Text.Trim()),
                 new XElement("strServer",           txtServer.Text.Trim()),
                 new XElement("strDatabase",         txtDatabase.Text.Trim()),
                 new XElement("strUserId",           txtUserId.Text.Trim()),
-                new XElement("strPassword",         txtPassword.Text.Trim()),
+                new XElement("strPassword",         pwdPassword.Password.Trim()),
                 new XElement("VpnRequired",         chkVpnRequired.IsChecked == true ? "true" : "false"),
                 new XElement("alisVersion",         alisVer),
                 new XElement("InstanceType",        instType),
                 new XElement("strURL",              txtUrl.Text.Trim()),
-                new XElement("strCredentials",      txtCredentials.Text.Trim()),
+                new XElement("strCredentials",      txtCredentialUser.Text.Trim() + "/" + pwdCredentialPassword.Password.Trim()),
                 new XElement("strIMName",           txtImName.Text.Trim()),
                 new XElement("strBuildVersion",     txtBuildVersion.Text.Trim()),
                 new XElement("strBuildReleaseDate", txtBuildReleaseDate.Text.Trim())
@@ -240,6 +470,7 @@ namespace DatabaseExtractUtility
         }
 
         private static readonly HttpClient _httpClient = CreateHttpClient();
+        public  static HttpClient SharedHttpClient => _httpClient;
 
         private static HttpClient CreateHttpClient()
         {
@@ -253,7 +484,10 @@ namespace DatabaseExtractUtility
 
         private async void BtnFetchVersion_Click(object sender, RoutedEventArgs e)
         {
-            string baseUrl = txtUrl.Text.Trim().TrimEnd('/');
+            string rawUrl = txtUrl.Text.Trim();
+            string baseUrl;
+            try { baseUrl = new Uri(rawUrl).GetLeftPart(UriPartial.Authority); }
+            catch { baseUrl = rawUrl.TrimEnd('/'); }
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
                 MessageBox.Show("Enter a URL first.", "No URL", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -298,8 +532,60 @@ namespace DatabaseExtractUtility
             if (string.IsNullOrWhiteSpace(txtStrName.Text))     { MessageBox.Show("Name is required.");     return false; }
             if (string.IsNullOrWhiteSpace(txtServer.Text))      { MessageBox.Show("Server is required.");   return false; }
             if (string.IsNullOrWhiteSpace(txtDatabase.Text))    { MessageBox.Show("Database is required."); return false; }
-            if (string.IsNullOrWhiteSpace(txtPassword.Text))    { MessageBox.Show("Password is required."); return false; }
+            if (string.IsNullOrWhiteSpace(pwdPassword.Password)) { MessageBox.Show("Password is required."); return false; }
             return true;
+        }
+
+        private bool _pwdVisible = false;
+
+        private void BtnTogglePwd_Click(object sender, RoutedEventArgs e)
+        {
+            _pwdVisible = !_pwdVisible;
+            if (_pwdVisible)
+            {
+                txtPassword.Text    = pwdPassword.Password;
+                txtPassword.Visibility  = Visibility.Visible;
+                pwdPassword.Visibility  = Visibility.Collapsed;
+                txtEyeIcon.Text = "🙈";
+            }
+            else
+            {
+                pwdPassword.Password   = txtPassword.Text;
+                pwdPassword.Visibility = Visibility.Visible;
+                txtPassword.Visibility = Visibility.Collapsed;
+                txtEyeIcon.Text = "👁";
+            }
+        }
+
+        private void PwdPassword_PasswordChanged(object sender, RoutedEventArgs e)
+        {
+            if (!_pwdVisible) txtPassword.Text = pwdPassword.Password;
+        }
+
+        private bool _credPwdVisible = false;
+
+        private void BtnToggleCredPwd_Click(object sender, RoutedEventArgs e)
+        {
+            _credPwdVisible = !_credPwdVisible;
+            if (_credPwdVisible)
+            {
+                txtCredentialPassword.Text       = pwdCredentialPassword.Password;
+                txtCredentialPassword.Visibility = Visibility.Visible;
+                pwdCredentialPassword.Visibility = Visibility.Collapsed;
+                txtCredEyeIcon.Text = "🙈";
+            }
+            else
+            {
+                pwdCredentialPassword.Password   = txtCredentialPassword.Text;
+                pwdCredentialPassword.Visibility = Visibility.Visible;
+                txtCredentialPassword.Visibility = Visibility.Collapsed;
+                txtCredEyeIcon.Text = "👁";
+            }
+        }
+
+        private void PwdCredentialPassword_PasswordChanged(object sender, RoutedEventArgs e)
+        {
+            if (!_credPwdVisible) txtCredentialPassword.Text = pwdCredentialPassword.Password;
         }
 
         private void BtnCancel_Click(object sender, RoutedEventArgs e)

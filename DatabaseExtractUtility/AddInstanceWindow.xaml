@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Name="windowRoot"
         Title="Add New Instance from Email"
-        Width="600" Height="720"
+        Width="600" Height="820"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource AppBackground}"
@@ -49,13 +49,55 @@
                         HorizontalAlignment="Right" Margin="0,8,0,0"
                         Style="{StaticResource PrimaryButton}"
                         Click="BtnParse_Click"/>
+
+                <!-- OR divider -->
+                <Grid Margin="0,12,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Separator Grid.Column="0" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="  OR  " FontSize="11"
+                               Foreground="{DynamicResource SectionLabel}" VerticalAlignment="Center"/>
+                    <Separator Grid.Column="2" VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- Copy from existing -->
+                <TextBlock Text="COPY FROM EXISTING INSTANCE" FontSize="11" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,6"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- ComboBox (first item is a "deselect" placeholder added in code-behind) -->
+                    <ComboBox x:Name="cboCopyFromInstance" Grid.Column="0" Margin="0,0,8,0"
+                              SelectionChanged="CboCopyFromInstance_SelectionChanged"
+                              DropDownClosed="CboCopyFromInstance_DropDownClosed"
+                              ToolTip="Select an existing instance to copy its settings"/>
+                    <Button Content="⬇  COPY FIELDS" Grid.Column="1" Height="28" Padding="12,0"
+                            Style="{StaticResource PrimaryButton}"
+                            Click="BtnCopyFromInstance_Click"/>
+                </Grid>
+                <!-- Validation warning -->
+                <Border x:Name="bdCopyWarning" Background="#C0392B" CornerRadius="3"
+                        Padding="8,5" Margin="0,6,0,0" Visibility="Collapsed">
+                    <TextBlock x:Name="tbCopyWarningText"
+                               Text="⚠  Please select an instance from the list before copying."
+                               FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
+                               Foreground="White" VerticalAlignment="Center"/>
+                </Border>
             </StackPanel>
         </Border>
 
-        <!-- Divider label (hidden in edit mode) -->
-        <TextBlock x:Name="txtDividerLabel" Grid.Row="2" Text="INSTANCE DETAILS  —  review and edit before saving"
-                   FontSize="11" FontWeight="SemiBold"
-                   Foreground="{DynamicResource SectionLabel}" Margin="2,0"/>
+        <!-- Divider label (hidden until fields are populated) -->
+        <Border x:Name="txtDividerLabel" Grid.Row="2" Background="#C0392B" CornerRadius="3"
+                Padding="8,5" Margin="2,0" Visibility="Collapsed">
+            <TextBlock Text="INSTANCE DETAILS  —  review and edit before saving"
+                       FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
+                       Foreground="White" VerticalAlignment="Center"/>
+        </Border>
 
         <!-- Section: Fields -->
         <Border Grid.Row="4" Background="{DynamicResource CardBackground}"
@@ -112,7 +154,18 @@
                     </StackPanel>
                     <StackPanel Grid.Row="4" Grid.Column="3" Grid.ColumnSpan="2">
                         <TextBlock Text="Password" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="txtPassword"/>
+                        <Grid>
+                            <PasswordBox x:Name="pwdPassword" PasswordChanged="PwdPassword_PasswordChanged"/>
+                            <TextBox    x:Name="txtPassword" Visibility="Collapsed"/>
+                            <Button x:Name="btnTogglePwd" Width="28" Height="22"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Margin="0,0,2,0" Padding="0"
+                                    Background="Transparent" BorderThickness="0"
+                                    Cursor="Hand" Click="BtnTogglePwd_Click"
+                                    ToolTip="Show / hide password">
+                                <TextBlock x:Name="txtEyeIcon" Text="👁" FontSize="14" VerticalAlignment="Center"/>
+                            </Button>
+                        </Grid>
                     </StackPanel>
 
                     <!-- Row 6: URL / Build Version -->
@@ -164,8 +217,23 @@
                         <TextBox x:Name="txtImName" Text="N/A"/>
                     </StackPanel>
                     <StackPanel Grid.Row="10" Grid.Column="3" Grid.ColumnSpan="2">
-                        <TextBlock Text="Credentials" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="txtCredentials" Text="N/A"/>
+                        <TextBlock Text="Credential User" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="txtCredentialUser"/>
+                        <TextBlock Text="Credential Password" Style="{StaticResource FieldLabel}" Margin="0,6,0,2"/>
+                        <Grid>
+                            <PasswordBox x:Name="pwdCredentialPassword" PasswordChanged="PwdCredentialPassword_PasswordChanged"/>
+                            <TextBox    x:Name="txtCredentialPassword" Visibility="Collapsed"/>
+                            <Button x:Name="btnToggleCredPwd" Width="28" Height="22"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Margin="0,0,2,0" Padding="0"
+                                    Background="Transparent" BorderThickness="0"
+                                    Cursor="Hand" Click="BtnToggleCredPwd_Click"
+                                    ToolTip="Show / hide credential password">
+                                <TextBlock x:Name="txtCredEyeIcon" Text="👁" FontSize="14" VerticalAlignment="Center"/>
+                            </Button>
+                        </Grid>
+                        <!-- hidden field keeps the combined value for save -->
+                        <TextBox x:Name="txtCredentials" Visibility="Collapsed"/>
                     </StackPanel>
 
                     <!-- Row 12: VpnRequired / flg_active -->

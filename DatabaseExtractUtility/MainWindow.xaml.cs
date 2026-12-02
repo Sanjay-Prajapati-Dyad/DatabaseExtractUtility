@@ -10,7 +10,9 @@ using System.IO;
 using System.Linq;
 using System.Net.Mail;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -344,16 +346,33 @@ namespace DatabaseExtractUtility
                     return;
                 }
 
-                if (strSQL.Contains("*") || strSQL.Contains("INSERT ")
-                   || strSQL.Contains("UPDATE ") || strSQL.Contains("DELETE ")
-                   || strSQL.Contains("TRUNCATE ") ||
+                string strSQLUpper = strSQL.ToUpper();
 
-                   //!(strSQL.Contains("SELECT") && strSQL.Contains("FROM") && strSQL.Contains("WHERE")) ||
-                   !(strSQL.Contains("SELECT") && strSQL.Contains("FROM")) ||
-                   !CommonFunction.CheckSQLHasNoLock(txtEditor.Text.ToUpper())
-                   )
+                // Block any DML / DDL
+                if (strSQLUpper.Contains("INSERT ") || strSQLUpper.Contains("UPDATE ")
+                    || strSQLUpper.Contains("DELETE ") || strSQLUpper.Contains("TRUNCATE ")
+                    || strSQLUpper.Contains("DROP ") || strSQLUpper.Contains("ALTER ")
+                    || strSQLUpper.Contains("CREATE ") || strSQLUpper.Contains("EXEC ")
+                    || strSQLUpper.Contains("EXECUTE "))
                 {
-                    MessageBox.Show("Please enter valid sql. Only select statement will work (with NOLOCK handeled)");
+                    MessageBox.Show("Only SELECT statements are allowed. DML and DDL are not permitted.",
+                        "Invalid SQL", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // Must be a SELECT query
+                if (!(strSQLUpper.Contains("SELECT") && strSQLUpper.Contains("FROM")))
+                {
+                    MessageBox.Show("Query must contain SELECT and FROM.",
+                        "Invalid SQL", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // NOLOCK must appear somewhere (supports CTEs, subqueries, complex joins)
+                if (!strSQLUpper.Contains("NOLOCK"))
+                {
+                    MessageBox.Show("All table references must use WITH(NOLOCK).",
+                        "Missing NOLOCK", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -685,21 +704,10 @@ namespace DatabaseExtractUtility
             }
         }
 
-        private async void btnGetBuildDetails_Click(object sender, RoutedEventArgs e)
+        private void btnGetBuildDetails_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                string strSQL = @"SELECT PivotTable.BUILDVERSION,PivotTable.BUILDVERSIONDATE,PivotTable.BaseUrl
-                                FROM (
-                                    SELECT setting_key, setting_value
-                                    FROM adm_co_app_setting (nolock)
-                                    WHERE setting_key IN ('BUILDVERSION', 'BUILDVERSIONDATE', 'BaseUrl')
-                                ) AS SourceTable
-                                PIVOT (
-                                    MAX(setting_value)
-                                    FOR setting_key IN ([BUILDVERSION], [BUILDVERSIONDATE], [BaseUrl])
-                                ) AS PivotTable;";
-
                 Stopwatch stopwatch = new Stopwatch();
                 stopwatch.Start();
 
@@ -714,83 +722,23 @@ namespace DatabaseExtractUtility
                 ds.Tables.Add(dtSummary);
 
                 viewModel.IsLoading = true;
-                var tasks = new List<Task>();
-                List<Instance> lstInstance = viewModel.Instances.Where(y => viewModel.SelectedALISv.ALISVersionName.ToLower() == y.alisVersion.ToString().ToLower() || viewModel.SelectedALISv.ALISVersionName == "All").OrderBy(x => !x.VpnRequired).ToList();
+                List<Instance> lstInstance = (viewModel.AllInstances ?? Enumerable.Empty<Instance>())
+                    .OrderBy(x => x.alisVersion.ToString())
+                    .ThenBy(x => x.strFullName)
+                    .ToList();
+
                 foreach (Instance item in lstInstance)
                 {
-                    if (item.VpnRequired)
-                    {
-                        DataRow dr = ds.Tables["Summary"].NewRow();
-                        dr["Client Name"] = item.strFullName;
-                        dr["Instance Type"] = item.InstanceType;
-                        dr["Build Version"] = item.strBuildVersion;
-                        dr["Build Version Date"] = item.strBuildReleaseDate;
-                        dr["URL"] = item.strURL;
-                        ds.Tables["Summary"].Rows.Add(dr);
-
-                        continue;
-                    }
-                    // tasks.Add(
-                    await Task.Run(() =>
-                    {
-                        _connALIS = string.Empty;
-                        _connALIS = "Data Source=" + item.strServer.Trim() +
-                                         ";Initial Catalog=" + item.strDatabase.Trim() +
-                                         ";User ID=" + item.strUserId.Trim() +
-                                         ";Password=" + item.strPassword.Trim() +
-                                         ";persist security info=False;packet size=4096;MultipleActiveResultSets=true";
-
-                        try
-                        {
-                            using (SqlConnection sqlConnection = new SqlConnection())
-                            {
-                                DataTable dt = new DataTable();
-                                sqlConnection.ConnectionString = _connALIS;
-                                sqlConnection.Open();
-                                SqlCommand sqlCommand = new SqlCommand(strSQL, sqlConnection);
-                                sqlCommand.CommandType = CommandType.Text;
-                                SqlDataAdapter sqlAdapter = new SqlDataAdapter(sqlCommand);
-                                sqlAdapter.Fill(dt);
-                                sqlConnection.Close();
-                                sqlConnection.Dispose();
-                                sqlCommand.Dispose();
-                                sqlAdapter.Dispose();
-
-                                if (dt == null)
-                                {
-                                    dt = new DataTable();
-                                }
-
-                                //DataTable dt1 = dt.Copy();
-                                //dt1.TableName = item.strName;
-                                //ds.Tables.Add(dt1);
-
-                                DataRow dr = ds.Tables["Summary"].NewRow();
-                                dr["Client Name"] = item.strFullName;
-                                dr["Instance Type"] = item.InstanceType;
-                                dr["Build Version"] = (dt != null && dt.Rows.Count > 0 ? dt.Rows[0]["BUILDVERSION"].ToString() : "");
-                                dr["Build Version Date"] = (dt != null && dt.Rows.Count > 0 ? dt.Rows[0]["BUILDVERSIONDATE"].ToString() : "");
-                                dr["URL"] = (dt != null && dt.Rows.Count > 0 ? dt.Rows[0]["BaseUrl"].ToString() : "");
-                                ds.Tables["Summary"].Rows.Add(dr);
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            //Set data from instanceDb.xml                            
-                            DataRow dr = ds.Tables["Summary"].NewRow();
-                            dr["Client Name"] = item.strFullName;
-                            dr["Instance Type"] = item.InstanceType;
-                            dr["Build Version"] = item.strBuildVersion;
-                            dr["Build Version Date"] = item.strBuildReleaseDate;
-                            dr["URL"] = item.strURL;
-                            ds.Tables["Summary"].Rows.Add(dr);
-                        }
-                    })
-                    //)
-                    ;
+                    DataRow dr = ds.Tables["Summary"].NewRow();
+                    dr["Client Name"]       = item.strFullName;
+                    dr["Instance Type"]     = item.InstanceType;
+                    dr["Build Version"]     = item.strBuildVersion;
+                    dr["Build Version Date"] = item.strBuildReleaseDate;
+                    dr["URL"]               = item.strURL;
+                    ds.Tables["Summary"].Rows.Add(dr);
                 }
 
-                //await Task.WhenAll(tasks);
+                //
                 stopwatch.Stop();
                 TimeSpan elapsed = stopwatch.Elapsed;
                 string Path = ExportToExcel.ExportDataSet(ds);
@@ -927,9 +875,57 @@ namespace DatabaseExtractUtility
             new LoginHelperWindow(instance.strFullName, username, password) { Owner = this }.Show();
         }
 
+        private bool _credPwdVisible = false;
+
+        private void DdlInstances_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            // Keep PasswordBox in sync when instance changes; reset to masked view
+            _credPwdVisible = false;
+            txtCredPwdEye.Text       = "👁";
+            pbCredPassword.Visibility = Visibility.Visible;
+            tbCredPassword.Visibility = Visibility.Collapsed;
+
+            var inst = ddlInstances.SelectedItem as Instance;
+            pbCredPassword.Password = inst?.CredentialPassword ?? "";
+        }
+
+        private void BtnCredPwdToggle_Click(object sender, RoutedEventArgs e)
+        {
+            _credPwdVisible = !_credPwdVisible;
+            if (_credPwdVisible)
+            {
+                pbCredPassword.Visibility = Visibility.Collapsed;
+                tbCredPassword.Visibility = Visibility.Visible;
+                txtCredPwdEye.Text = "🙈";
+            }
+            else
+            {
+                pbCredPassword.Visibility = Visibility.Visible;
+                tbCredPassword.Visibility = Visibility.Collapsed;
+                txtCredPwdEye.Text = "👁";
+            }
+        }
+
+        private void BtnCredPwdCopy_Click(object sender, RoutedEventArgs e)
+        {
+            string pwd = pbCredPassword.Password;
+            if (string.IsNullOrEmpty(pwd)) return;
+            Clipboard.SetText(pwd);
+            // Brief visual feedback
+            txtCredPwdCopyIcon.Text = "✔";
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+            timer.Tick += (s, _) => { txtCredPwdCopyIcon.Text = "📋"; timer.Stop(); };
+            timer.Start();
+        }
+
         private void BtnAddInstance_Click(object sender, RoutedEventArgs e)
         {
-            new AddInstanceWindow() { Owner = this }.ShowDialog();
+            new AddInstanceWindow(txtUserId.Text.Trim(), txtPassword.Password) { Owner = this }.ShowDialog();
+        }
+
+        private void BtnEnvironment_Click(object sender, RoutedEventArgs e)
+        {
+            new EnvironmentWindow { Owner = this }.ShowDialog();
         }
 
         private void BtnEditInstance_Click(object sender, RoutedEventArgs e)
@@ -954,6 +950,170 @@ namespace DatabaseExtractUtility
                         ddlInstances.SelectedIndex = idx;
                     }));
             }
+        }
+
+        private async void BtnSyncVersions_Click(object sender, RoutedEventArgs e)
+        {
+            string filePath = System.Configuration.ConfigurationManager.AppSettings["InstanceDbPath"];
+            if (string.IsNullOrWhiteSpace(filePath))
+                filePath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "InstanceDB.xml");
+            filePath = Environment.ExpandEnvironmentVariables(filePath);
+
+            if (!System.IO.File.Exists(filePath))
+            {
+                MessageBox.Show("InstanceDB.xml not found at:\n" + filePath, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            btnSyncVersions.IsEnabled = false;
+            txtSyncIcon.Text = "⏳";
+
+            XDocument doc;
+            using (var fs = new System.IO.FileStream(filePath, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite))
+                doc = XDocument.Load(fs);
+
+            var elements = doc.Root.Elements("Instance").ToList();
+            int updated = 0, skipped = 0, unchanged = 0, failed = 0;
+            var log = new System.Text.StringBuilder();
+
+            foreach (var el in elements)
+            {
+                string name = (string)el.Element("strName") ?? "";
+                string rawUrl = ((string)el.Element("strURL") ?? "").Trim();
+                string url;
+                try { url = new Uri(rawUrl).GetLeftPart(UriPartial.Authority); }
+                catch { url = rawUrl.TrimEnd('/'); }
+
+                if (string.IsNullOrWhiteSpace(url)) { skipped++; log.AppendLine($"⊘ {name} — no URL"); continue; }
+
+                try
+                {
+                    string apiUrl = url + "/ALIS.Common/API/SystemParameters/GetBuildVersion";
+                    string json   = await AddInstanceWindow.SharedHttpClient.GetStringAsync(apiUrl);
+
+                    var mVer  = System.Text.RegularExpressions.Regex.Match(json, @"""build_version""\s*:\s*""([\d.]+)""");
+                    var mDate = System.Text.RegularExpressions.Regex.Match(json, @"""build_version_dt""\s*:\s*""([^""]+)""");
+
+                    if (mVer.Success)
+                    {
+                        string newVer  = mVer.Groups[1].Value;
+                        string newDate = mDate.Success ? mDate.Groups[1].Value : "";
+                        string oldVer  = ((string)el.Element("strBuildVersion")     ?? "").Trim();
+                        string oldDate = ((string)el.Element("strBuildReleaseDate") ?? "").Trim();
+
+                        if (newVer == oldVer && newDate == oldDate)
+                        {
+                            unchanged++;
+                            // unchanged entries intentionally omitted from log
+                        }
+                        else
+                        {
+                            SetOrAdd(el, "strBuildVersion",     newVer);
+                            SetOrAdd(el, "strBuildReleaseDate", newDate);
+                            updated++;
+                            log.AppendLine($"✔ {name} ({url}) — {oldVer} → {newVer}  [{oldDate} → {newDate}]");
+                        }
+                    }
+                    else
+                    {
+                        failed++;
+                        log.AppendLine($"✘ {name} ({url}) — version key not found");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    failed++;
+                    log.AppendLine($"✘ {name} ({url}) — {ex.Message}");
+                }
+            }
+
+            doc.Save(filePath);
+            InstanceDataService.Instance.ReloadInstances();
+
+            btnSyncVersions.IsEnabled = true;
+            txtSyncIcon.Text = "🔄";
+
+            var resultWin = new Window
+            {
+                Title = "Version Sync Report",
+                Width = 750, Height = 540,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                ResizeMode = ResizeMode.CanResize,
+                Background = System.Windows.Media.Brushes.White,
+                Foreground = System.Windows.Media.Brushes.Black
+            };
+
+            var outer = new System.Windows.Controls.Grid { Margin = new Thickness(12) };
+            outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            outer.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            // Header summary
+            var header = new TextBlock
+            {
+                Text = "Version Sync Complete",
+                FontSize = 15, FontWeight = FontWeights.Bold,
+                Foreground = System.Windows.Media.Brushes.Black,
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            System.Windows.Controls.Grid.SetRow(header, 0);
+
+            // Stats row — coloured inline runs
+            var stats = new TextBlock { FontSize = 13, Margin = new Thickness(0, 0, 0, 10) };
+            stats.Inlines.Add(new Run($"✔  Updated: {updated}") { Foreground = updated > 0 ? System.Windows.Media.Brushes.Green : System.Windows.Media.Brushes.Black });
+            stats.Inlines.Add(new Run("     "));
+            stats.Inlines.Add(new Run($"—  Unchanged: {unchanged}") { Foreground = System.Windows.Media.Brushes.DimGray });
+            stats.Inlines.Add(new Run("     "));
+            stats.Inlines.Add(new Run($"⊘  Skipped: {skipped}") { Foreground = System.Windows.Media.Brushes.DarkOrange });
+            stats.Inlines.Add(new Run("     "));
+            stats.Inlines.Add(new Run($"✘  Failed: {failed}") { Foreground = failed > 0 ? System.Windows.Media.Brushes.OrangeRed : System.Windows.Media.Brushes.Black });
+            System.Windows.Controls.Grid.SetRow(stats, 1);
+
+            // Scrollable log — ScrollViewer fills the * row reliably
+            var logText = new TextBlock
+            {
+                Text = log.ToString(),
+                FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = System.Windows.Media.Brushes.Black,
+                Margin = new Thickness(4)
+            };
+            var sv = new ScrollViewer
+            {
+                Content = logText,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Background = System.Windows.Media.Brushes.White,
+                BorderBrush = System.Windows.Media.Brushes.LightGray,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(2)
+            };
+            System.Windows.Controls.Grid.SetRow(sv, 2);
+
+            var closeBtn = new System.Windows.Controls.Button
+            {
+                Content = "Close", Width = 90, Height = 30,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 10, 0, 0)
+            };
+            closeBtn.Click += (s, ev) => resultWin.Close();
+            System.Windows.Controls.Grid.SetRow(closeBtn, 3);
+
+            outer.Children.Add(header);
+            outer.Children.Add(stats);
+            outer.Children.Add(sv);
+            outer.Children.Add(closeBtn);
+            resultWin.Content = outer;
+            resultWin.ShowDialog();
+        }
+
+        private static void SetOrAdd(XElement parent, string childName, string value)
+        {
+            var el = parent.Element(childName);
+            if (el != null) el.Value = value;
+            else parent.Add(new XElement(childName, value));
         }
 
         private void BtnMcpConfig_Click(object sender, RoutedEventArgs e)

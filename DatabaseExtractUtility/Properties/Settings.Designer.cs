@@ -34,5 +34,17 @@ namespace DatabaseExtractUtility.Properties {
                 this["IsDarkMode"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string LastInstanceId {
+            get {
+                return ((string)(this["LastInstanceId"]));
+            }
+            set {
+                this["LastInstanceId"] = value;
+            }
+        }
     }
 }

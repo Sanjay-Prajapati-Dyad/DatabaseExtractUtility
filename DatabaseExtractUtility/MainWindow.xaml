@@ -242,6 +242,13 @@
                                     <TextBlock Text="Change Log" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
+                            <Button Style="{StaticResource NavItemStyle}" Click="BtnInstances_Click"
+                                    ToolTip="Browse and search all instances">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🗄" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Instances" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
                             <Button Style="{StaticResource NavItemStyle}" Click="BtnAddInstance_Click"
                                     ToolTip="Add a new instance by pasting a release email"
                                     Visibility="{Binding CanAddInstance, Converter={StaticResource booleanToVisibilityConverter}}">
@@ -703,7 +710,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- ── ROW 3: OUTPUT CONSOLE ── -->
+                    <!-- ── ROW 3: OUTPUT / INSTANCES PANEL ── -->
                     <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="0">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -711,7 +718,7 @@
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
 
-                            <!-- Console header -->
+                            <!-- Shared header -->
                             <Border Grid.Row="0" Background="{DynamicResource NavBackground}"
                                     BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1"
                                     CornerRadius="6,6,0,0" Padding="12,7">
@@ -719,20 +726,322 @@
                                     <Ellipse Width="10" Height="10" Fill="#E74C3C" Margin="0,0,5,0"/>
                                     <Ellipse Width="10" Height="10" Fill="#F39C12" Margin="0,0,5,0"/>
                                     <Ellipse Width="10" Height="10" Fill="#27AE60" Margin="0,0,12,0"/>
-                                    <TextBlock Text="OUTPUT / SQL EDITOR" Style="{StaticResource SectionLabelStyle}"
+                                    <TextBlock x:Name="txtOutputLabel" Text="OUTPUT / SQL EDITOR"
+                                               Style="{StaticResource SectionLabelStyle}"
                                                VerticalAlignment="Center" Margin="0"/>
                                 </StackPanel>
                             </Border>
 
-                            <!-- Console body — AvalonEdit with SQL highlighting, line numbers, Ctrl+F -->
+                            <!-- Panel A: SQL Editor (default) -->
                             <avalon:TextEditor x:Name="txtEditor" Grid.Row="1"
                                      ShowLineNumbers="True"
                                      SyntaxHighlighting="TSQL"
                                      WordWrap="True"
+                                     VerticalScrollBarVisibility="Auto"
+                                     HorizontalScrollBarVisibility="Auto"
                                      Background="{DynamicResource OutputBackground}"
                                      Foreground="{DynamicResource TextPrimary}"
                                      FontFamily="Cascadia Code, Consolas, Courier New" FontSize="18"
                                      BorderThickness="0" Padding="12,10"/>
+
+                            <!-- Panel B: Instances (toggled by sidebar button) -->
+                            <Grid x:Name="pnlInstances" Grid.Row="1" Visibility="Collapsed" Margin="12,10">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="8"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="8"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Search bar -->
+                                <Border Grid.Row="0"
+                                        BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"
+                                        CornerRadius="4" Background="{DynamicResource InputBackground}">
+                                    <Grid>
+                                        <TextBlock x:Name="txtInstancesPlaceholder"
+                                                   Text="🔍  Search by name, server, database, URL, type… (use * as wildcard)"
+                                                   FontFamily="Segoe UI" FontSize="12"
+                                                   Foreground="{DynamicResource SectionLabel}"
+                                                   VerticalAlignment="Center" Margin="10,0,0,0"
+                                                   IsHitTestVisible="False"/>
+                                        <TextBox x:Name="txtInstancesSearch"
+                                                 Background="Transparent" BorderThickness="0"
+                                                 FontFamily="Segoe UI" FontSize="12"
+                                                 Foreground="{DynamicResource TextPrimary}"
+                                                 CaretBrush="{DynamicResource TextPrimary}"
+                                                 SelectionBrush="{DynamicResource NavItemSelected}"
+                                                 SelectionTextBrush="{DynamicResource TextPrimary}"
+                                                 VerticalAlignment="Center" Padding="10,5"
+                                                 TextChanged="TxtInstancesSearch_TextChanged">
+                                            <TextBox.Template>
+                                                <ControlTemplate TargetType="TextBox">
+                                                    <ScrollViewer x:Name="PART_ContentHost"
+                                                                  Focusable="False"
+                                                                  HorizontalScrollBarVisibility="Hidden"
+                                                                  VerticalScrollBarVisibility="Hidden"
+                                                                  Foreground="{TemplateBinding Foreground}"/>
+                                                </ControlTemplate>
+                                            </TextBox.Template>
+                                        </TextBox>
+                                    </Grid>
+                                </Border>
+
+                                <!-- DataGrid -->
+                                <DataGrid Grid.Row="2" x:Name="dgInstances"
+                                          AutoGenerateColumns="False" IsReadOnly="True"
+                                          CanUserReorderColumns="True" CanUserResizeColumns="True"
+                                          CanUserSortColumns="True"
+                                          GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                                          SelectionMode="Single" SelectionUnit="FullRow"
+                                          RowHeight="28" FontFamily="Segoe UI" FontSize="12"
+                                          Background="{DynamicResource CardBackground}"
+                                          Foreground="{DynamicResource TextPrimary}"
+                                          BorderBrush="{DynamicResource CardBorder}" BorderThickness="1"
+                                          RowBackground="{DynamicResource CardBackground}"
+                                          AlternatingRowBackground="{DynamicResource AppBackground}"
+                                          HorizontalGridLinesBrush="{DynamicResource Separator}"
+                                          ColumnHeaderHeight="28">
+
+                                    <DataGrid.ColumnHeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource SectionLabel}"/>
+                                            <Setter Property="Background" Value="{DynamicResource NavBackground}"/>
+                                            <Setter Property="Padding" Value="8,0"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource Separator}"/>
+                                            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                                        </Style>
+                                    </DataGrid.ColumnHeaderStyle>
+
+                                    <DataGrid.CellStyle>
+                                        <Style TargetType="DataGridCell">
+                                            <Setter Property="BorderThickness" Value="0"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="DataGridCell">
+                                                        <Border Padding="8,0" Background="{TemplateBinding Background}">
+                                                            <ContentPresenter VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource NavItemSelected}"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGrid.CellStyle>
+
+                                    <DataGrid.Columns>
+                                        <!-- Active dot -->
+                                        <DataGridTemplateColumn Header="" Width="24" CanUserSort="False" CanUserResize="False">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Ellipse Width="8" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse">
+                                                                <Setter Property="Fill" Value="#2ECC71"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding flg_active}" Value="False">
+                                                                        <Setter Property="Fill" Value="#95A5A6"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTextColumn Header="FULL NAME" Binding="{Binding strFullName}"       Width="180"/>
+                                        <DataGridTextColumn Header="SERVER"    Binding="{Binding strServer}"         Width="120"/>
+                                        <DataGridTextColumn Header="DATABASE"  Binding="{Binding strDatabase}"       Width="150"/>
+
+                                        <!-- Type badge -->
+                                        <DataGridTemplateColumn Header="TYPE" Width="80" SortMemberPath="InstanceType">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border x:Name="bdType" CornerRadius="3" Padding="6,2"
+                                                            VerticalAlignment="Center" HorizontalAlignment="Left">
+                                                        <TextBlock x:Name="tbType" Text="{Binding InstanceType}"
+                                                                   FontSize="10" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding InstanceType}" Value="PROD">
+                                                            <Setter TargetName="bdType" Property="Background" Value="#C0392B"/>
+                                                            <Setter TargetName="tbType" Property="Foreground" Value="White"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding InstanceType}" Value="LIVE">
+                                                            <Setter TargetName="bdType" Property="Background" Value="#C0392B"/>
+                                                            <Setter TargetName="tbType" Property="Foreground" Value="White"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding InstanceType}" Value="PRE-PROD">
+                                                            <Setter TargetName="bdType" Property="Background" Value="#E67E22"/>
+                                                            <Setter TargetName="tbType" Property="Foreground" Value="White"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding InstanceType}" Value="UAT">
+                                                            <Setter TargetName="bdType" Property="Background" Value="#2980B9"/>
+                                                            <Setter TargetName="tbType" Property="Foreground" Value="White"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding InstanceType}" Value="DEV">
+                                                            <Setter TargetName="bdType" Property="Background" Value="#27AE60"/>
+                                                            <Setter TargetName="tbType" Property="Foreground" Value="White"/>
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTextColumn Header="VERSION" Binding="{Binding strBuildVersion}"     Width="90"/>
+                                        <DataGridTextColumn Header="RELEASE" Binding="{Binding strBuildReleaseDate}" Width="100"/>
+                                        <DataGridTemplateColumn Header="URL" Width="*" SortMemberPath="strURL">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock>
+                                                        <Hyperlink NavigateUri="{Binding strURL}"
+                                                                   RequestNavigate="InstanceUrl_RequestNavigate"
+                                                                   Foreground="{DynamicResource LinkColor}"
+                                                                   TextDecorations="Underline">
+                                                            <Hyperlink.Style>
+                                                                <Style TargetType="Hyperlink">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource LinkColor}"/>
+                                                                    <Style.Triggers>
+                                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource LinkColor}"/>
+                                                                        </Trigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Hyperlink.Style>
+                                                            <Run Text="{Binding strURL, Mode=OneWay}"/>
+                                                        </Hyperlink>
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <!-- Status bar -->
+                                <TextBlock Grid.Row="4" x:Name="txtInstancesStatus"
+                                           FontFamily="Segoe UI" FontSize="11"
+                                           Foreground="{DynamicResource SectionLabel}"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Panel C: MCP Environment Variables -->
+                            <Grid x:Name="pnlEnvVars" Grid.Row="1" Visibility="Collapsed" Margin="12,10">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="8"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="8"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" x:Name="txtEnvVarsSubtitle"
+                                           Text="Current AIPDLC SQL MCP environment variables (user scope)"
+                                           FontFamily="Segoe UI" FontSize="11"
+                                           Foreground="{DynamicResource SectionLabel}"/>
+
+                                <DataGrid Grid.Row="2" x:Name="dgEnvVars"
+                                          AutoGenerateColumns="False" IsReadOnly="True"
+                                          CanUserReorderColumns="False" CanUserResizeColumns="True"
+                                          CanUserSortColumns="False"
+                                          GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                                          SelectionMode="Single" SelectionUnit="FullRow"
+                                          RowHeight="28" FontFamily="Segoe UI" FontSize="12"
+                                          Background="{DynamicResource CardBackground}"
+                                          Foreground="{DynamicResource TextPrimary}"
+                                          BorderBrush="{DynamicResource CardBorder}" BorderThickness="1"
+                                          RowBackground="{DynamicResource CardBackground}"
+                                          AlternatingRowBackground="{DynamicResource AppBackground}"
+                                          HorizontalGridLinesBrush="{DynamicResource Separator}"
+                                          ColumnHeaderHeight="28">
+
+                                    <DataGrid.ColumnHeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource SectionLabel}"/>
+                                            <Setter Property="Background" Value="{DynamicResource NavBackground}"/>
+                                            <Setter Property="Padding" Value="8,0"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource Separator}"/>
+                                            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                                        </Style>
+                                    </DataGrid.ColumnHeaderStyle>
+
+                                    <DataGrid.CellStyle>
+                                        <Style TargetType="DataGridCell">
+                                            <Setter Property="BorderThickness" Value="0"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="DataGridCell">
+                                                        <Border Padding="8,0" Background="{TemplateBinding Background}">
+                                                            <ContentPresenter VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource NavItemSelected}"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGrid.CellStyle>
+
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="VARIABLE" Binding="{Binding Name}"  Width="300"/>
+                                        <DataGridTextColumn Header="VALUE"    Binding="{Binding Value}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <TextBlock Grid.Row="4" x:Name="txtEnvVarsStatus"
+                                           FontFamily="Segoe UI" FontSize="11"
+                                           Foreground="{DynamicResource SectionLabel}"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Panel E: Add / Edit Instance Form -->
+                            <local:InstanceFormControl x:Name="mainInstanceForm"
+                                Grid.Row="1" Visibility="Collapsed"/>
+
+                            <!-- Panel D: Version Sync Report -->
+                            <Grid x:Name="pnlVersionSync" Grid.Row="1" Visibility="Collapsed" Margin="12,10">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="10"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="8"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" x:Name="txtVersionSyncTitle"
+                                           Text="Running version sync…"
+                                           FontSize="15" FontWeight="SemiBold"
+                                           FontFamily="Segoe UI"
+                                           Foreground="{DynamicResource TextPrimary}"/>
+
+                                <TextBlock Grid.Row="2" x:Name="txtVersionSyncStats"
+                                           FontFamily="Segoe UI" FontSize="13"/>
+
+                                <ScrollViewer Grid.Row="4" x:Name="svVersionSyncLog"
+                                              VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              Background="{DynamicResource CardBackground}"
+                                              BorderBrush="{DynamicResource CardBorder}"
+                                              BorderThickness="1" Padding="4">
+                                    <TextBlock x:Name="txtVersionSyncLog"
+                                               FontFamily="Consolas" FontSize="12"
+                                               TextWrapping="Wrap" Margin="4"
+                                               Foreground="{DynamicResource TextPrimary}"/>
+                                </ScrollViewer>
+                            </Grid>
                         </Grid>
                     </Border>
 

@@ -19,5 +19,6 @@
     <SolidColorBrush x:Key="StatusBarBg"       Color="#007ACC"/>
     <SolidColorBrush x:Key="ToolbarBackground" Color="#2D2D30"/>
     <SolidColorBrush x:Key="ToolbarBorder"     Color="#3E3E42"/>
+    <SolidColorBrush x:Key="LinkColor"         Color="#4DA6FF"/>
 
 </ResourceDictionary>

@@ -68,7 +68,18 @@ namespace DatabaseExtractUtility
                         }
 
 
-                        worksheet.AutoFitColumns();
+                        // AutoFitColumns is O(cols × rows) — skip it for wide result sets
+                        // and fall back to a readable fixed width instead.
+                        if (data.Columns.Count <= 60)
+                        {
+                            worksheet.AutoFitColumns();
+                        }
+                        else
+                        {
+                            for (int col = 0; col < data.Columns.Count; col++)
+                                worksheet.Cells.SetColumnWidth(col, 20);
+                        }
+
                         workbook.Save(strFileName, SaveFormat.Xlsx);
                     }
                     catch (Exception ex)
@@ -135,7 +146,16 @@ namespace DatabaseExtractUtility
                             }
 
 
-                            worksheet.AutoFitColumns();
+                            if (data.Columns.Count <= 60)
+                            {
+                                worksheet.AutoFitColumns();
+                            }
+                            else
+                            {
+                                for (int col = 0; col < data.Columns.Count; col++)
+                                    worksheet.Cells.SetColumnWidth(col, 20);
+                            }
+
                             workbook.Save(strFileName, SaveFormat.Xlsx);
                         }
                         catch (Exception ex)

@@ -172,7 +172,9 @@ namespace DatabaseExtractUtility
                         break;
                     case "SelectedInstance":
                         {
-                            CanLogin = _selectedInstance != null
+                            bool canLoginMachine = Environment.MachineName == "SPRAJAPATI" || Environment.MachineName == "BBPRAJAPATI";
+                            CanLogin = canLoginMachine
+                                && _selectedInstance != null
                                 && !string.IsNullOrWhiteSpace(_selectedInstance.strURL);
 
                             // Sync the Version dropdown to match the newly selected instance
@@ -367,7 +369,7 @@ namespace DatabaseExtractUtility
             ALISv.Add(new ALISV() { ALISVersionName = "Sapphire" });
             ALISv.Add(new ALISV() { ALISVersionName = "DX" });
             ALISv.Add(new ALISV() { ALISVersionName = "All" });
-            SelectedALISv = ALISv.Where(x => x.ALISVersionName == "Emerald").FirstOrDefault();
+            SelectedALISv = ALISv.Where(x => x.ALISVersionName == "DX").FirstOrDefault();
         }
 
         private void BindTableTypes()

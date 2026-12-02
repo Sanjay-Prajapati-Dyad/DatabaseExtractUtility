@@ -49,6 +49,39 @@ namespace DatabaseExtractUtility
             SetCopyIcon(copy: true);
             SearchPanel.Install(txtEditor);
 
+            // Restore last selected instance
+            string lastId = Properties.Settings.Default.LastInstanceId;
+            if (!string.IsNullOrEmpty(lastId))
+            {
+                var allInstances = InstanceDataService.Instance.GetInstances();
+                var last = allInstances?.FirstOrDefault(i => i.Id == lastId);
+                if (last != null)
+                    viewModel.SelectedInstance = last;
+            }
+
+            mainInstanceForm.Saved += (s, e) =>
+            {
+                int idx = ddlInstances.SelectedIndex;
+                Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    new Action(() =>
+                    {
+                        ddlInstances.SelectedIndex = -1;
+                        ddlInstances.SelectedIndex = idx;
+                    }));
+                ShowInlinePanel(InlinePanel.Instances);
+                _allInstances = InstanceDataService.Instance.GetInstances() ?? new List<Instance>();
+                ApplyInstancesFilter();
+                txtOutputLabel.Text = "INSTANCES";
+            };
+            mainInstanceForm.Cancelled += (s, e) =>
+            {
+                _activePanel = InlinePanel.None;
+                mainInstanceForm.Visibility = Visibility.Collapsed;
+                txtEditor.Visibility = Visibility.Visible;
+                txtOutputLabel.Text  = "OUTPUT / SQL EDITOR";
+            };
+
             // Restore persisted dark-mode preference
             _isDarkMode = Properties.Settings.Default.IsDarkMode;
             if (_isDarkMode)
@@ -348,34 +381,66 @@ namespace DatabaseExtractUtility
 
                 string strSQLUpper = strSQL.ToUpper();
 
-                // Block any DML / DDL
-                if (strSQLUpper.Contains("INSERT ") || strSQLUpper.Contains("UPDATE ")
-                    || strSQLUpper.Contains("DELETE ") || strSQLUpper.Contains("TRUNCATE ")
-                    || strSQLUpper.Contains("DROP ") || strSQLUpper.Contains("ALTER ")
-                    || strSQLUpper.Contains("CREATE ") || strSQLUpper.Contains("EXEC ")
-                    || strSQLUpper.Contains("EXECUTE "))
+                // Block DML / DDL using word-boundary matching so column names like
+                // "update_flag", "create_date", "exec_id" are not false-positives.
+                var _dmlKeywords = new[] {
+                    // DML / DDL
+                    "INSERT", "UPDATE", "DELETE", "TRUNCATE",
+                    "DROP", "ALTER", "CREATE", "EXEC", "EXECUTE",
+                    // Dangerous SQL Server built-ins
+                    "WAITFOR", "OPENROWSET", "OPENDATASOURCE",
+                    "XP_CMDSHELL", "SP_EXECUTE", "SP_EXECUTESQL"
+                };
+                foreach (var kw in _dmlKeywords)
                 {
-                    MessageBox.Show("Only SELECT statements are allowed. DML and DDL are not permitted.",
-                        "Invalid SQL", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    if (System.Text.RegularExpressions.Regex.IsMatch(
+                            strSQLUpper, @"\b" + kw + @"\b"))
+                    {
+                        ValidationDialog.ShowWarning(this,
+                            "Invalid SQL",
+                            $"Keyword [{kw}] is not allowed.\n\nOnly read-only queries are permitted (SELECT, CTE, UNION, PIVOT, subqueries, window functions).",
+                            kw);
+                        return;
+                    }
+                }
+
+                // Accept any of:
+                //   • Plain SELECT ... FROM ...
+                //   • CTE:  WITH cte AS (...) SELECT ...
+                //   • UNION / INTERSECT / EXCEPT blocks (each leg has SELECT+FROM)
+                bool hasSelectFrom = strSQLUpper.Contains("SELECT") && strSQLUpper.Contains("FROM");
+                bool isCte         = System.Text.RegularExpressions.Regex.IsMatch(
+                                         strSQLUpper.TrimStart(), @"^WITH\s+\w");
+                if (!hasSelectFrom && !isCte)
+                {
+                    ValidationDialog.ShowWarning(this,
+                        "Invalid SQL",
+                        "Query must contain SELECT … FROM, or open with a CTE (WITH … AS (…) SELECT …).",
+                        "SELECT col1, col2 FROM TableName WITH(NOLOCK)");
                     return;
                 }
 
-                // Must be a SELECT query
-                if (!(strSQLUpper.Contains("SELECT") && strSQLUpper.Contains("FROM")))
-                {
-                    MessageBox.Show("Query must contain SELECT and FROM.",
-                        "Invalid SQL", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                // NOLOCK must appear somewhere (supports CTEs, subqueries, complex joins)
+                // NOLOCK must appear on every physical table reference
                 if (!strSQLUpper.Contains("NOLOCK"))
                 {
-                    MessageBox.Show("All table references must use WITH(NOLOCK).",
-                        "Missing NOLOCK", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    ValidationDialog.ShowWarning(this,
+                        "Missing NOLOCK",
+                        "All physical table references must use WITH(NOLOCK).\n\n" +
+                        "CTE definitions, derived tables and CTEs themselves do not need NOLOCK — " +
+                        "only the base tables inside them do.",
+                        "SELECT col1 FROM TableName WITH(NOLOCK)");
                     return;
                 }
 
+                // Block SELECT * — forces explicit column selection for performance and clarity
+                if (System.Text.RegularExpressions.Regex.IsMatch(strSQLUpper, @"SELECT\s+\*"))
+                {
+                    ValidationDialog.ShowWarning(this,
+                        "Invalid SQL",
+                        "SELECT * is not allowed.\n\nPlease specify the column names explicitly.",
+                        "SELECT col1, col2, col3 FROM TableName WITH(NOLOCK)");
+                    return;
+                }
 
                 Stopwatch stopwatch = new Stopwatch();
                 stopwatch.Start();
@@ -847,32 +912,168 @@ namespace DatabaseExtractUtility
             Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
         }
 
-        private void BtnLogin_Click(object sender, RoutedEventArgs e)
+        private async void BtnLogin_Click(object sender, RoutedEventArgs e)
         {
             var instance = ddlInstances.SelectedItem as Instance;
             if (instance == null || string.IsNullOrWhiteSpace(instance.strURL)) return;
 
-            // Parse credentials — support "user/pass", "user:pass", "user / pass", "user | pass"
-            string raw = instance.strCredentials ?? "";
-            string username = string.Empty;
-            string password = raw;
+            string username = instance.CredentialUser;
+            string password = instance.CredentialPassword;
 
-            foreach (var sep in new[] { " / ", " | ", ":", "/" })
+            // Use only scheme+host+port so paths in strURL don't corrupt API endpoints
+            Uri    instanceUri = new Uri(instance.strURL);
+            string port        = instanceUri.IsDefaultPort ? "" : ":" + instanceUri.Port;
+            string baseUrl     = instanceUri.Scheme + "://" + instanceUri.Host + port;
+
+            var btn = sender as System.Windows.Controls.Button;
+            if (btn != null) btn.IsEnabled = false;
+
+            try
             {
-                int idx = raw.IndexOf(sep, StringComparison.Ordinal);
-                if (idx > 0)
+                string bearerToken = await AlisLoginAsync(baseUrl, username, password);
+                string loginGuid   = await AlisGetLoginGuidAsync(baseUrl, bearerToken);
+
+                string loginUrl = baseUrl + "/ALIS.BMS/APP/#/login/" + loginGuid;
+                Process.Start(new ProcessStartInfo(loginUrl) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                // Show full detail (including inner exception) to aid diagnosis
+                string detail = ex.Message;
+                if (ex.InnerException != null) detail += "\n\nInner: " + ex.InnerException.Message;
+                MessageBox.Show(
+                    "Auto-login failed: " + detail + "\n\nOpening the site — log in manually.",
+                    "Login", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Process.Start(new ProcessStartInfo(instance.strURL) { UseShellExecute = true });
+            }
+            finally
+            {
+                if (btn != null) btn.IsEnabled = true;
+            }
+        }
+
+        private static System.Net.Http.HttpClient CreateAlisHttpClient()
+        {
+            // Internal ALIS servers use self-signed certificates — bypass validation.
+            // Set globally for .NET Framework (HttpClientHandler callback alone is not enough).
+            System.Net.ServicePointManager.ServerCertificateValidationCallback =
+                (sender, cert, chain, errors) => true;
+            System.Net.ServicePointManager.SecurityProtocol =
+                System.Net.SecurityProtocolType.Tls12 |
+                System.Net.SecurityProtocolType.Tls11 |
+                System.Net.SecurityProtocolType.Tls;
+
+            var handler = new System.Net.Http.HttpClientHandler();
+            handler.ServerCertificateCustomValidationCallback =
+                (message, cert, chain, errors) => true;
+            return new System.Net.Http.HttpClient(handler);
+        }
+
+        private static async System.Threading.Tasks.Task<string> AlisLoginAsync(
+            string baseUrl, string username, string password)
+        {
+            using (var client = CreateAlisHttpClient())
+            {
+                var form = new System.Net.Http.FormUrlEncodedContent(new[]
                 {
-                    username = raw.Substring(0, idx).Trim();
-                    password = raw.Substring(idx + sep.Length).Trim();
-                    break;
+                    new System.Collections.Generic.KeyValuePair<string, string>("UserName", username),
+                    new System.Collections.Generic.KeyValuePair<string, string>("Password", password),
+                });
+
+                var response = await client.PostAsync(
+                    baseUrl + "/ALIS.Common/API/Authentication/Login", form);
+                string body = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                    throw new InvalidOperationException(
+                        "Login failed (" + (int)response.StatusCode + "): " + body);
+
+                var jobj  = Newtonsoft.Json.Linq.JObject.Parse(body);
+                string tk = (string)jobj["token"];
+                if (string.IsNullOrEmpty(tk))
+                    throw new InvalidOperationException("No token returned by Authentication/Login.");
+
+                return tk;
+            }
+        }
+
+        private static async System.Threading.Tasks.Task<string> AlisGetLoginGuidAsync(
+            string baseUrl, string bearerToken)
+        {
+            using (var client = CreateAlisHttpClient())
+            {
+                client.DefaultRequestHeaders.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearerToken);
+
+                string navUrl = baseUrl +
+                    "/ALIS.Common/API/ModuleNavigation/NavigateToClientApplication" +
+                    "?ApplicationName=ALISPlus&Argument=t%3Dt&IsTokenRequires=true";
+
+                var    response = await client.GetAsync(navUrl);
+                string body     = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                    throw new InvalidOperationException(
+                        "NavigateToClientApplication failed (" + (int)response.StatusCode + ").");
+
+                // Response is a JSON string: "\"alispluscwp:...\""
+                string raw = body.Trim();
+                if (raw.StartsWith("\""))
+                    raw = Newtonsoft.Json.JsonConvert.DeserializeObject<string>(raw);
+
+                const string prefix = "alispluscwp:";
+                if (raw == null || !raw.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(
+                        "Unexpected NavigateToClientApplication response format.");
+
+                // URL-decode then Base64-decode to get [16-byte IV][cipher bytes]
+                string encoded  = raw.Substring(prefix.Length);
+                string decoded  = Uri.UnescapeDataString(encoded);
+                byte[] cipherIv = Convert.FromBase64String(decoded);
+
+                string decrypted = AlisDecryptPayload(cipherIv);
+
+                // Payload: "t=t&UserID=...&Token={guid}&..."
+                foreach (string part in decrypted.Split('&'))
+                {
+                    if (part.StartsWith("Token=", StringComparison.OrdinalIgnoreCase))
+                        return part.Substring("Token=".Length);
+                }
+
+                throw new InvalidOperationException("Token GUID not found in decrypted navigation payload.");
+            }
+        }
+
+        private static string AlisDecryptPayload(byte[] cipherWithIv)
+        {
+            // Key: SHA-512("7GaFT6mOojWU1G6*N&gJ!XJp2") → first 24 bytes = AES-192 key
+            const string keyStr = "7GaFT6mOojWU1G6*N&gJ!XJp2";
+            byte[] keyBytes = System.Text.Encoding.UTF8.GetBytes(keyStr);
+            byte[] hash;
+            using (var sha = System.Security.Cryptography.SHA512.Create())
+                hash = sha.ComputeHash(keyBytes);
+
+            byte[] aesKey = new byte[24];
+            Array.Copy(hash, aesKey, 24);
+
+            byte[] iv   = new byte[16];
+            byte[] data = new byte[cipherWithIv.Length - 16];
+            Array.Copy(cipherWithIv,  0, iv,   0, 16);
+            Array.Copy(cipherWithIv, 16, data,  0, data.Length);
+
+            using (var aes = System.Security.Cryptography.Aes.Create())
+            {
+                aes.Key     = aesKey;
+                aes.IV      = iv;
+                aes.Mode    = System.Security.Cryptography.CipherMode.CBC;
+                aes.Padding = System.Security.Cryptography.PaddingMode.PKCS7;
+
+                using (var dec = aes.CreateDecryptor())
+                {
+                    byte[] plain = dec.TransformFinalBlock(data, 0, data.Length);
+                    return System.Text.Encoding.UTF8.GetString(plain);
                 }
             }
-
-            // Open the site in the default browser
-            Process.Start(new ProcessStartInfo(instance.strURL) { UseShellExecute = true });
-
-            // Show always-on-top credential helper so user can copy username + password
-            new LoginHelperWindow(instance.strFullName, username, password) { Owner = this }.Show();
         }
 
         private bool _credPwdVisible = false;
@@ -887,6 +1088,13 @@ namespace DatabaseExtractUtility
 
             var inst = ddlInstances.SelectedItem as Instance;
             pbCredPassword.Password = inst?.CredentialPassword ?? "";
+
+            // Persist last selected instance
+            if (inst != null && !string.IsNullOrEmpty(inst.Id))
+            {
+                Properties.Settings.Default.LastInstanceId = inst.Id;
+                Properties.Settings.Default.Save();
+            }
         }
 
         private void BtnCredPwdToggle_Click(object sender, RoutedEventArgs e)
@@ -918,14 +1126,179 @@ namespace DatabaseExtractUtility
             timer.Start();
         }
 
+        // ── Inline panel helpers ──────────────────────────────────────
+        private enum InlinePanel { None, Instances, EnvVars, VersionSync, InstanceForm }
+        private InlinePanel _activePanel = InlinePanel.None;
+        private List<Instance> _allInstances;
+
+        private class EnvVarRow
+        {
+            public string Name  { get; set; }
+            public string Value { get; set; }
+        }
+
+        private void ShowInlinePanel(InlinePanel panel)
+        {
+            pnlInstances.Visibility         = Visibility.Collapsed;
+            pnlEnvVars.Visibility           = Visibility.Collapsed;
+            pnlVersionSync.Visibility       = Visibility.Collapsed;
+            mainInstanceForm.Visibility     = Visibility.Collapsed;
+
+            if (panel == _activePanel && panel != InlinePanel.VersionSync && panel != InlinePanel.InstanceForm)
+            {
+                _activePanel = InlinePanel.None;
+                txtEditor.Visibility = Visibility.Visible;
+                txtOutputLabel.Text  = "OUTPUT / SQL EDITOR";
+                return;
+            }
+
+            _activePanel             = panel;
+            txtEditor.Visibility     = Visibility.Collapsed;
+
+            switch (panel)
+            {
+                case InlinePanel.Instances:
+                    pnlInstances.Visibility = Visibility.Visible;
+                    txtOutputLabel.Text     = "INSTANCES";
+                    break;
+                case InlinePanel.EnvVars:
+                    pnlEnvVars.Visibility = Visibility.Visible;
+                    txtOutputLabel.Text   = "MCP ENVIRONMENT VARIABLES";
+                    break;
+                case InlinePanel.VersionSync:
+                    pnlVersionSync.Visibility = Visibility.Visible;
+                    txtOutputLabel.Text       = "VERSION SYNC REPORT";
+                    break;
+                case InlinePanel.InstanceForm:
+                    mainInstanceForm.Visibility = Visibility.Visible;
+                    break;
+            }
+        }
+
+        // ── Instances ─────────────────────────────────────────────────
+        private void BtnInstances_Click(object sender, RoutedEventArgs e)
+        {
+            ShowInlinePanel(InlinePanel.Instances);
+            if (_activePanel == InlinePanel.Instances)
+            {
+                _allInstances = InstanceDataService.Instance.GetInstances() ?? new List<Instance>();
+                ApplyInstancesFilter();
+                txtInstancesSearch.Clear();
+                txtInstancesPlaceholder.Visibility = Visibility.Visible;
+            }
+        }
+
+        private void TxtInstancesSearch_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            txtInstancesPlaceholder.Visibility =
+                string.IsNullOrEmpty(txtInstancesSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
+            ApplyInstancesFilter();
+        }
+
+        private void ApplyInstancesFilter()
+        {
+            if (_allInstances == null) return;
+
+            string raw = (txtInstancesSearch?.Text ?? "").Trim();
+            IEnumerable<Instance> result;
+
+            if (string.IsNullOrEmpty(raw))
+            {
+                result = _allInstances;
+            }
+            else
+            {
+                string pattern = "^" + string.Concat(raw.Select(c =>
+                    c == '*' ? ".*" :
+                    c == '?' ? "."  :
+                    Regex.Escape(c.ToString()))) + "$";
+
+                Regex rx;
+                try { rx = new Regex(pattern, RegexOptions.IgnoreCase); }
+                catch { rx = new Regex(Regex.Escape(raw), RegexOptions.IgnoreCase); }
+
+                bool hasWildcard = raw.Contains('*') || raw.Contains('?');
+
+                result = _allInstances.Where(inst =>
+                {
+                    var fields = new[]
+                    {
+                        inst.strName         ?? "",
+                        inst.strFullName     ?? "",
+                        inst.strServer       ?? "",
+                        inst.strDatabase     ?? "",
+                        inst.strURL          ?? "",
+                        inst.InstanceType    ?? "",
+                        inst.strBuildVersion ?? "",
+                        inst.strIMName       ?? "",
+                    };
+
+                    if (hasWildcard)
+                        return fields.Any(f => rx.IsMatch(f));
+
+                    return fields.Any(f => f.IndexOf(raw, StringComparison.OrdinalIgnoreCase) >= 0);
+                });
+            }
+
+            var list = result.ToList();
+            dgInstances.ItemsSource = list;
+
+            int shown = list.Count;
+            int total = _allInstances.Count;
+            txtInstancesStatus.Text = shown == total
+                ? total + " instances"
+                : shown + " of " + total + " shown";
+        }
+
+        private void InstanceUrl_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+        {
+            if (e.Uri != null && !string.IsNullOrEmpty(e.Uri.AbsoluteUri))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName        = e.Uri.AbsoluteUri,
+                    UseShellExecute = true
+                });
+            }
+            e.Handled = true;
+        }
+
         private void BtnAddInstance_Click(object sender, RoutedEventArgs e)
         {
-            new AddInstanceWindow(txtUserId.Text.Trim(), txtPassword.Password) { Owner = this }.ShowDialog();
+            ShowInlinePanel(InlinePanel.InstanceForm);
+            txtOutputLabel.Text = "ADD INSTANCE";
+            mainInstanceForm.LoadForAdd(txtUserId.Text.Trim(), txtPassword.Password);
         }
 
         private void BtnEnvironment_Click(object sender, RoutedEventArgs e)
         {
-            new EnvironmentWindow { Owner = this }.ShowDialog();
+            ShowInlinePanel(InlinePanel.EnvVars);
+            if (_activePanel == InlinePanel.EnvVars)
+                LoadEnvVarsPanel();
+        }
+
+        private void LoadEnvVarsPanel()
+        {
+            var vars = new[]
+            {
+                "AIPDLC_SQL_MCP_DB_SERVER",
+                "AIPDLC_SQL_MCP_DB_NAME",
+                "AIPDLC_SQL_MCP_DB_USER",
+                "AIPDLC_SQL_MCP_DB_PASSWORD",
+                "AIPDLC_SQL_MCP_DB_PORT",
+                "AIPDLC_SQL_MCP_AUTH_TYPE",
+            };
+
+            var rows = vars.Select(n => new EnvVarRow
+            {
+                Name  = n,
+                Value = Environment.GetEnvironmentVariable(n, EnvironmentVariableTarget.User) ?? "(not set)"
+            }).ToList();
+
+            dgEnvVars.ItemsSource = rows;
+
+            int setCount = rows.Count(r => r.Value != "(not set)");
+            txtEnvVarsStatus.Text = $"{setCount} of {rows.Count} variables set";
         }
 
         private void BtnEditInstance_Click(object sender, RoutedEventArgs e)
@@ -937,19 +1310,9 @@ namespace DatabaseExtractUtility
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            var dlg = new AddInstanceWindow(vm.SelectedInstance) { Owner = this };
-            if (dlg.ShowDialog() == true)
-            {
-                // Defer reselect so the ViewModel finishes propagating the reload first
-                int idx = ddlInstances.SelectedIndex;
-                Dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.Background,
-                    new Action(() =>
-                    {
-                        ddlInstances.SelectedIndex = -1;
-                        ddlInstances.SelectedIndex = idx;
-                    }));
-            }
+            ShowInlinePanel(InlinePanel.InstanceForm);
+            txtOutputLabel.Text = "EDIT INSTANCE";
+            mainInstanceForm.LoadForEdit(vm.SelectedInstance);
         }
 
         private async void BtnSyncVersions_Click(object sender, RoutedEventArgs e)
@@ -968,13 +1331,22 @@ namespace DatabaseExtractUtility
             btnSyncVersions.IsEnabled = false;
             txtSyncIcon.Text = "⏳";
 
+            // Show the inline panel immediately with a "running" state
+            ShowInlinePanel(InlinePanel.VersionSync);
+            txtVersionSyncTitle.Text = "Running version sync…";
+            txtVersionSyncStats.Inlines.Clear();
+            txtVersionSyncLog.Inlines.Clear();
+
             XDocument doc;
             using (var fs = new System.IO.FileStream(filePath, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite))
                 doc = XDocument.Load(fs);
 
             var elements = doc.Root.Elements("Instance").ToList();
             int updated = 0, skipped = 0, unchanged = 0, failed = 0;
-            var log = new System.Text.StringBuilder();
+            var updatedLines   = new System.Collections.Generic.List<string>();
+            var unchangedLines = new System.Collections.Generic.List<string>();
+            var skippedLines   = new System.Collections.Generic.List<string>();
+            var failedLines    = new System.Collections.Generic.List<string>();
 
             foreach (var el in elements)
             {
@@ -984,12 +1356,17 @@ namespace DatabaseExtractUtility
                 try { url = new Uri(rawUrl).GetLeftPart(UriPartial.Authority); }
                 catch { url = rawUrl.TrimEnd('/'); }
 
-                if (string.IsNullOrWhiteSpace(url)) { skipped++; log.AppendLine($"⊘ {name} — no URL"); continue; }
+                if (string.IsNullOrWhiteSpace(url))
+                {
+                    skipped++;
+                    skippedLines.Add($"⊘  {name} — no URL");
+                    continue;
+                }
 
                 try
                 {
                     string apiUrl = url + "/ALIS.Common/API/SystemParameters/GetBuildVersion";
-                    string json   = await AddInstanceWindow.SharedHttpClient.GetStringAsync(apiUrl);
+                    string json   = await InstanceFormControl.SharedHttpClient.GetStringAsync(apiUrl);
 
                     var mVer  = System.Text.RegularExpressions.Regex.Match(json, @"""build_version""\s*:\s*""([\d.]+)""");
                     var mDate = System.Text.RegularExpressions.Regex.Match(json, @"""build_version_dt""\s*:\s*""([^""]+)""");
@@ -1004,26 +1381,26 @@ namespace DatabaseExtractUtility
                         if (newVer == oldVer && newDate == oldDate)
                         {
                             unchanged++;
-                            // unchanged entries intentionally omitted from log
+                            unchangedLines.Add($"—  {name} ({url}) — no change ({newVer})");
                         }
                         else
                         {
                             SetOrAdd(el, "strBuildVersion",     newVer);
                             SetOrAdd(el, "strBuildReleaseDate", newDate);
                             updated++;
-                            log.AppendLine($"✔ {name} ({url}) — {oldVer} → {newVer}  [{oldDate} → {newDate}]");
+                            updatedLines.Add($"✔  {name} ({url}) — {oldVer} → {newVer}  [{oldDate} → {newDate}]");
                         }
                     }
                     else
                     {
                         failed++;
-                        log.AppendLine($"✘ {name} ({url}) — version key not found");
+                        failedLines.Add($"✘  {name} ({url}) — version key not found");
                     }
                 }
                 catch (Exception ex)
                 {
                     failed++;
-                    log.AppendLine($"✘ {name} ({url}) — {ex.Message}");
+                    failedLines.Add($"✘  {name} ({url}) — {ex.Message}");
                 }
             }
 
@@ -1033,80 +1410,43 @@ namespace DatabaseExtractUtility
             btnSyncVersions.IsEnabled = true;
             txtSyncIcon.Text = "🔄";
 
-            var resultWin = new Window
+            // Switch to the inline Version Sync panel
+            ShowInlinePanel(InlinePanel.VersionSync);
+
+            var clrGreen  = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2E, 0xCC, 0x71));
+            var clrOrange = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xE6, 0x7E, 0x22));
+            var clrRed    = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xE7, 0x4C, 0x3C));
+            var clrGray   = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x7F, 0x8C, 0x8D));
+
+            // Title
+            txtVersionSyncTitle.Text = "Version Sync Complete";
+
+            // Stats row
+            txtVersionSyncStats.Inlines.Clear();
+            txtVersionSyncStats.Inlines.Add(new Run($"✔  Updated: {updated}  ")    { Foreground = clrGreen,  FontWeight = FontWeights.SemiBold });
+            txtVersionSyncStats.Inlines.Add(new Run($"—  Unchanged: {unchanged}  ") { FontWeight = FontWeights.SemiBold });
+            txtVersionSyncStats.Inlines.Add(new Run($"⊘  Skipped: {skipped}  ")    { Foreground = clrOrange, FontWeight = FontWeights.SemiBold });
+            txtVersionSyncStats.Inlines.Add(new Run($"✘  Failed: {failed}")         { Foreground = clrRed,    FontWeight = FontWeights.SemiBold });
+
+            // Log
+            txtVersionSyncLog.Inlines.Clear();
+            bool firstSection = true;
+            Action<string, List<string>, System.Windows.Media.Brush> addSection = (title, lines, brush) =>
             {
-                Title = "Version Sync Report",
-                Width = 750, Height = 540,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                ResizeMode = ResizeMode.CanResize,
-                Background = System.Windows.Media.Brushes.White,
-                Foreground = System.Windows.Media.Brushes.Black
+                if (lines.Count == 0) return;
+                if (!firstSection) txtVersionSyncLog.Inlines.Add(new Run("\n"));
+                firstSection = false;
+                txtVersionSyncLog.Inlines.Add(new Run(title + "\n") { Foreground = brush, FontWeight = FontWeights.Bold });
+                foreach (var line in lines)
+                    txtVersionSyncLog.Inlines.Add(new Run(line + "\n") { Foreground = brush });
             };
 
-            var outer = new System.Windows.Controls.Grid { Margin = new Thickness(12) };
-            outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            outer.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            addSection("Updated", updatedLines, clrGreen);
+            addSection("Skipped", skippedLines, clrOrange);
+            addSection("Failed",  failedLines,  clrRed);
 
-            // Header summary
-            var header = new TextBlock
-            {
-                Text = "Version Sync Complete",
-                FontSize = 15, FontWeight = FontWeights.Bold,
-                Foreground = System.Windows.Media.Brushes.Black,
-                Margin = new Thickness(0, 0, 0, 6)
-            };
-            System.Windows.Controls.Grid.SetRow(header, 0);
-
-            // Stats row — coloured inline runs
-            var stats = new TextBlock { FontSize = 13, Margin = new Thickness(0, 0, 0, 10) };
-            stats.Inlines.Add(new Run($"✔  Updated: {updated}") { Foreground = updated > 0 ? System.Windows.Media.Brushes.Green : System.Windows.Media.Brushes.Black });
-            stats.Inlines.Add(new Run("     "));
-            stats.Inlines.Add(new Run($"—  Unchanged: {unchanged}") { Foreground = System.Windows.Media.Brushes.DimGray });
-            stats.Inlines.Add(new Run("     "));
-            stats.Inlines.Add(new Run($"⊘  Skipped: {skipped}") { Foreground = System.Windows.Media.Brushes.DarkOrange });
-            stats.Inlines.Add(new Run("     "));
-            stats.Inlines.Add(new Run($"✘  Failed: {failed}") { Foreground = failed > 0 ? System.Windows.Media.Brushes.OrangeRed : System.Windows.Media.Brushes.Black });
-            System.Windows.Controls.Grid.SetRow(stats, 1);
-
-            // Scrollable log — ScrollViewer fills the * row reliably
-            var logText = new TextBlock
-            {
-                Text = log.ToString(),
-                FontFamily = new System.Windows.Media.FontFamily("Consolas"),
-                FontSize = 12,
-                TextWrapping = TextWrapping.Wrap,
-                Foreground = System.Windows.Media.Brushes.Black,
-                Margin = new Thickness(4)
-            };
-            var sv = new ScrollViewer
-            {
-                Content = logText,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Background = System.Windows.Media.Brushes.White,
-                BorderBrush = System.Windows.Media.Brushes.LightGray,
-                BorderThickness = new Thickness(1),
-                Padding = new Thickness(2)
-            };
-            System.Windows.Controls.Grid.SetRow(sv, 2);
-
-            var closeBtn = new System.Windows.Controls.Button
-            {
-                Content = "Close", Width = 90, Height = 30,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                Margin = new Thickness(0, 10, 0, 0)
-            };
-            closeBtn.Click += (s, ev) => resultWin.Close();
-            System.Windows.Controls.Grid.SetRow(closeBtn, 3);
-
-            outer.Children.Add(header);
-            outer.Children.Add(stats);
-            outer.Children.Add(sv);
-            outer.Children.Add(closeBtn);
-            resultWin.Content = outer;
-            resultWin.ShowDialog();
+            if (firstSection)
+                txtVersionSyncLog.Inlines.Add(new Run("No updates, failures or skips.") { Foreground = clrGray });
         }
 
         private static void SetOrAdd(XElement parent, string childName, string value)

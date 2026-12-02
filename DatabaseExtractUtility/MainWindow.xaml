@@ -258,6 +258,13 @@
                                     <TextBlock Text="Edit Instance" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
+                            <Button Style="{StaticResource NavItemStyle}" Click="BtnEnvironment_Click"
+                                    ToolTip="View MCP environment variable settings">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⚙" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Environment" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
                             <Button x:Name="btnSyncVersions" Style="{StaticResource NavItemStyle}" Click="BtnSyncVersions_Click"
                                     ToolTip="Fetch and update build version + release date for all instances"
                                     Visibility="{Binding CanAddInstance, Converter={StaticResource booleanToVisibilityConverter}}">

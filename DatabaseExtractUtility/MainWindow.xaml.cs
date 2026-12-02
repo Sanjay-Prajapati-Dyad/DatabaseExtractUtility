@@ -923,6 +923,11 @@ namespace DatabaseExtractUtility
             new AddInstanceWindow(txtUserId.Text.Trim(), txtPassword.Password) { Owner = this }.ShowDialog();
         }
 
+        private void BtnEnvironment_Click(object sender, RoutedEventArgs e)
+        {
+            new EnvironmentWindow { Owner = this }.ShowDialog();
+        }
+
         private void BtnEditInstance_Click(object sender, RoutedEventArgs e)
         {
             var vm = DataContext as MainWindowViewModel;

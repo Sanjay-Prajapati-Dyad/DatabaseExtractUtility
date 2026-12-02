@@ -367,80 +367,80 @@ namespace DatabaseExtractUtility
 
         }
 
+        /// <summary>
+        /// Returns true if the SQL passes all validation rules, false if a rule was violated
+        /// (the method shows the appropriate ValidationDialog itself before returning false).
+        /// </summary>
+        private bool ValidateSQL(string strSQL)
+        {
+            if (string.IsNullOrEmpty(strSQL.Trim()))
+            {
+                ValidationDialog.ShowWarning(this, "No Query", "Please write a SQL query to extract data.");
+                return false;
+            }
+
+            string strSQLUpper = strSQL.ToUpper();
+
+            var dmlKeywords = new[] {
+                "INSERT", "UPDATE", "DELETE", "TRUNCATE",
+                "DROP", "ALTER", "CREATE", "EXEC", "EXECUTE",
+                "WAITFOR", "OPENROWSET", "OPENDATASOURCE",
+                "XP_CMDSHELL", "SP_EXECUTE", "SP_EXECUTESQL"
+            };
+            foreach (var kw in dmlKeywords)
+            {
+                if (System.Text.RegularExpressions.Regex.IsMatch(strSQLUpper, @"\b" + kw + @"\b"))
+                {
+                    ValidationDialog.ShowWarning(this,
+                        "Invalid SQL",
+                        $"Keyword [{kw}] is not allowed.\n\nOnly read-only queries are permitted (SELECT, CTE, UNION, PIVOT, subqueries, window functions).",
+                        kw);
+                    return false;
+                }
+            }
+
+            bool hasSelectFrom = strSQLUpper.Contains("SELECT") && strSQLUpper.Contains("FROM");
+            bool isCte         = System.Text.RegularExpressions.Regex.IsMatch(strSQLUpper.TrimStart(), @"^WITH\s+\w");
+            if (!hasSelectFrom && !isCte)
+            {
+                ValidationDialog.ShowWarning(this,
+                    "Invalid SQL",
+                    "Query must contain SELECT … FROM, or open with a CTE (WITH … AS (…) SELECT …).",
+                    "SELECT col1, col2 FROM TableName WITH(NOLOCK)");
+                return false;
+            }
+
+            if (!strSQLUpper.Contains("NOLOCK"))
+            {
+                ValidationDialog.ShowWarning(this,
+                    "Missing NOLOCK",
+                    "All physical table references must use WITH(NOLOCK).\n\n" +
+                    "CTE definitions, derived tables and CTEs themselves do not need NOLOCK — only the base tables inside them do.",
+                    "SELECT col1 FROM TableName WITH(NOLOCK)");
+                return false;
+            }
+
+            if (System.Text.RegularExpressions.Regex.IsMatch(strSQLUpper, @"SELECT\s+\*"))
+            {
+                ValidationDialog.ShowWarning(this,
+                    "Invalid SQL",
+                    "SELECT * is not allowed.\n\nPlease specify the column names explicitly.",
+                    "SELECT col1, col2, col3 FROM TableName WITH(NOLOCK)");
+                return false;
+            }
+
+            return true;
+        }
+
         private async void btnExtractData_Click(object sender, RoutedEventArgs e)
         {
             try
             {
                 string strSQL = txtEditor.Text;
                 DataTable dt = new DataTable(viewModel.SelectedInstance.strName);
-                if (string.IsNullOrEmpty(strSQL))
-                {
-                    MessageBox.Show("Please write SQL Query to extract data");
+
+                if (!ValidateSQL(strSQL))
                     return;
-                }
-
-                string strSQLUpper = strSQL.ToUpper();
-
-                // Block DML / DDL using word-boundary matching so column names like
-                // "update_flag", "create_date", "exec_id" are not false-positives.
-                var _dmlKeywords = new[] {
-                    // DML / DDL
-                    "INSERT", "UPDATE", "DELETE", "TRUNCATE",
-                    "DROP", "ALTER", "CREATE", "EXEC", "EXECUTE",
-                    // Dangerous SQL Server built-ins
-                    "WAITFOR", "OPENROWSET", "OPENDATASOURCE",
-                    "XP_CMDSHELL", "SP_EXECUTE", "SP_EXECUTESQL"
-                };
-                foreach (var kw in _dmlKeywords)
-                {
-                    if (System.Text.RegularExpressions.Regex.IsMatch(
-                            strSQLUpper, @"\b" + kw + @"\b"))
-                    {
-                        ValidationDialog.ShowWarning(this,
-                            "Invalid SQL",
-                            $"Keyword [{kw}] is not allowed.\n\nOnly read-only queries are permitted (SELECT, CTE, UNION, PIVOT, subqueries, window functions).",
-                            kw);
-                        return;
-                    }
-                }
-
-                // Accept any of:
-                //   • Plain SELECT ... FROM ...
-                //   • CTE:  WITH cte AS (...) SELECT ...
-                //   • UNION / INTERSECT / EXCEPT blocks (each leg has SELECT+FROM)
-                bool hasSelectFrom = strSQLUpper.Contains("SELECT") && strSQLUpper.Contains("FROM");
-                bool isCte         = System.Text.RegularExpressions.Regex.IsMatch(
-                                         strSQLUpper.TrimStart(), @"^WITH\s+\w");
-                if (!hasSelectFrom && !isCte)
-                {
-                    ValidationDialog.ShowWarning(this,
-                        "Invalid SQL",
-                        "Query must contain SELECT … FROM, or open with a CTE (WITH … AS (…) SELECT …).",
-                        "SELECT col1, col2 FROM TableName WITH(NOLOCK)");
-                    return;
-                }
-
-                // NOLOCK must appear on every physical table reference
-                if (!strSQLUpper.Contains("NOLOCK"))
-                {
-                    ValidationDialog.ShowWarning(this,
-                        "Missing NOLOCK",
-                        "All physical table references must use WITH(NOLOCK).\n\n" +
-                        "CTE definitions, derived tables and CTEs themselves do not need NOLOCK — " +
-                        "only the base tables inside them do.",
-                        "SELECT col1 FROM TableName WITH(NOLOCK)");
-                    return;
-                }
-
-                // Block SELECT * — forces explicit column selection for performance and clarity
-                if (System.Text.RegularExpressions.Regex.IsMatch(strSQLUpper, @"SELECT\s+\*"))
-                {
-                    ValidationDialog.ShowWarning(this,
-                        "Invalid SQL",
-                        "SELECT * is not allowed.\n\nPlease specify the column names explicitly.",
-                        "SELECT col1, col2, col3 FROM TableName WITH(NOLOCK)");
-                    return;
-                }
 
                 Stopwatch stopwatch = new Stopwatch();
                 stopwatch.Start();
@@ -559,25 +559,10 @@ namespace DatabaseExtractUtility
 
             try
             {
-                string strSQL = txtEditor.Text.ToUpper();
-                if (string.IsNullOrEmpty(strSQL))
-                {
-                    MessageBox.Show("Please write SQL Query to extract data");
+                string strSQL = txtEditor.Text;
+
+                if (!ValidateSQL(strSQL))
                     return;
-                }
-
-                //if (strSQL.Contains("*") || strSQL.Contains("INSERT ")
-                //    || strSQL.Contains("UPDATE ") || strSQL.Contains("DELETE ")
-                //    || strSQL.Contains("TRUNCATE ") ||
-
-                //    //!(strSQL.Contains("SELECT") && strSQL.Contains("FROM") && strSQL.Contains("WHERE")) ||
-                //    !(strSQL.Contains("SELECT") && strSQL.Contains("FROM")) ||
-                //    !CommonFunction.CheckSQLHasNoLock(txtEditor.Text.ToUpper())
-                //    )
-                //{
-                //    MessageBox.Show("Please enter valid sql. Only select statement will work (with NOLOCK handeled)");
-                //    return;
-                //}
 
                 Stopwatch stopwatch = new Stopwatch();
                 stopwatch.Start();

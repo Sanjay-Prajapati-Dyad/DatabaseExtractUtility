@@ -20,6 +20,7 @@ namespace DatabaseExtractUtility
 
     public class Instance
     {
+        public string Id { get; set; }
         public bool flg_active { get; set; }
         public string strName { get; set; }
         public string strFullName { get; set; }
@@ -40,6 +41,26 @@ namespace DatabaseExtractUtility
         public string strCredentials { get; set; }
         public string strBuildVersion { get; set; }
         public string strBuildReleaseDate { get; set; }
+
+        public string CredentialUser
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(strCredentials)) return "";
+                int idx = strCredentials.IndexOf('/');
+                return idx >= 0 ? strCredentials.Substring(0, idx) : strCredentials;
+            }
+        }
+
+        public string CredentialPassword
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(strCredentials)) return "";
+                int idx = strCredentials.IndexOf('/');
+                return idx >= 0 ? strCredentials.Substring(idx + 1) : "";
+            }
+        }
 
         public override string ToString()
         {

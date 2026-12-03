@@ -60,7 +60,7 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="4" Margin="4,1">
                             <Grid>
-                                <Rectangle x:Name="accent" Width="3" HorizontalAlignment="Left" Fill="{StaticResource AccentBrush}" RadiusX="2" RadiusY="2" Visibility="Collapsed"/>
+                                <Rectangle x:Name="accent" Width="3" HorizontalAlignment="Left" Margin="0,4" Fill="{StaticResource AccentBrush}" RadiusX="2" RadiusY="2" Visibility="Collapsed"/>
                                 <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
@@ -70,6 +70,13 @@
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="bg" Property="Background" Value="{DynamicResource NavItemSelected}"/>
+                            </Trigger>
+                            <!-- Selected state driven by Tag="selected" from code-behind -->
+                            <Trigger Property="Tag" Value="selected">
+                                <Setter TargetName="bg"     Property="Background" Value="{DynamicResource NavItemSelected}"/>
+                                <Setter TargetName="accent" Property="Visibility"  Value="Visible"/>
+                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -217,8 +224,7 @@
                             <TextBlock Text="TOOLS" Style="{StaticResource SectionLabelStyle}"/>
                         </Border>
                         <StackPanel Margin="0,6,0,0">
-                            <Button Style="{StaticResource NavItemStyle}" Foreground="{StaticResource AccentBrush}"
-                                    FontWeight="SemiBold">
+                            <Button x:Name="navExtract" Style="{StaticResource NavItemStyle}" Tag="selected" Click="BtnDatabaseExtract_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="⊞" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <TextBlock Text="Database Extract" VerticalAlignment="Center"/>
@@ -242,14 +248,14 @@
                                     <TextBlock Text="Change Log" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button Style="{StaticResource NavItemStyle}" Click="BtnInstances_Click"
+                            <Button x:Name="navInstances" Style="{StaticResource NavItemStyle}" Click="BtnInstances_Click"
                                     ToolTip="Browse and search all instances">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="🗄" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <TextBlock Text="Instances" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button Style="{StaticResource NavItemStyle}" Click="BtnAddInstance_Click"
+                            <Button x:Name="navAddInstance" Style="{StaticResource NavItemStyle}" Click="BtnAddInstance_Click"
                                     ToolTip="Add a new instance by pasting a release email"
                                     Visibility="{Binding CanAddInstance, Converter={StaticResource booleanToVisibilityConverter}}">
                                 <StackPanel Orientation="Horizontal">
@@ -257,7 +263,7 @@
                                     <TextBlock Text="Add Instance" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button Style="{StaticResource NavItemStyle}" Click="BtnEditInstance_Click"
+                            <Button x:Name="navEditInstance" Style="{StaticResource NavItemStyle}" Click="BtnEditInstance_Click"
                                     ToolTip="Edit the selected instance"
                                     Visibility="{Binding CanAddInstance, Converter={StaticResource booleanToVisibilityConverter}}">
                                 <StackPanel Orientation="Horizontal">
@@ -265,7 +271,7 @@
                                     <TextBlock Text="Edit Instance" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button Style="{StaticResource NavItemStyle}" Click="BtnEnvironment_Click"
+                            <Button x:Name="navEnvironment" Style="{StaticResource NavItemStyle}" Click="BtnEnvironment_Click"
                                     ToolTip="View MCP environment variable settings">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="⚙" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -801,7 +807,8 @@
                                           RowBackground="{DynamicResource CardBackground}"
                                           AlternatingRowBackground="{DynamicResource AppBackground}"
                                           HorizontalGridLinesBrush="{DynamicResource Separator}"
-                                          ColumnHeaderHeight="28">
+                                          ColumnHeaderHeight="28"
+                                          SelectionChanged="DgInstances_SelectionChanged">
 
                                     <DataGrid.ColumnHeaderStyle>
                                         <Style TargetType="DataGridColumnHeader">

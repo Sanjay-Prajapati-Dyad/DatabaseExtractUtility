@@ -38,14 +38,23 @@ namespace DatabaseExtractUtility
 
         public string strURL { get; set; }
         public string strIMName { get; set; }
+
+        // Legacy combined field — kept for backward compat when reading old XML files; never written
         public string strCredentials { get; set; }
+
+        // Separate credential fields (new format in XML)
+        public string strCredentialUser { get; set; }
+        public string strCredentialPassword { get; set; }
+
         public string strBuildVersion { get; set; }
         public string strBuildReleaseDate { get; set; }
 
+        // Computed helpers — prefer new fields, fall back to parsing legacy strCredentials
         public string CredentialUser
         {
             get
             {
+                if (!string.IsNullOrEmpty(strCredentialUser)) return strCredentialUser;
                 if (string.IsNullOrEmpty(strCredentials)) return "";
                 int idx = strCredentials.IndexOf('/');
                 return idx >= 0 ? strCredentials.Substring(0, idx) : strCredentials;
@@ -56,6 +65,7 @@ namespace DatabaseExtractUtility
         {
             get
             {
+                if (!string.IsNullOrEmpty(strCredentialPassword)) return strCredentialPassword;
                 if (string.IsNullOrEmpty(strCredentials)) return "";
                 int idx = strCredentials.IndexOf('/');
                 return idx >= 0 ? strCredentials.Substring(idx + 1) : "";

@@ -1532,6 +1532,33 @@ namespace DatabaseExtractUtility
             }
         }
 
+        private void BtnCopyMcp_Click(object sender, RoutedEventArgs e)
+        {
+            var instance = ddlInstances.SelectedItem as Instance;
+            if (instance == null) return;
+
+            Func<string, string> esc = v => (v ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
+            string text =
+                "\"env\": {\r\n" +
+                "        \"AIPDLC_SQL_MCP_AUTH_TYPE\": \"sql\",\r\n" +
+                $"        \"AIPDLC_SQL_MCP_DB_SERVER\": \"{esc(instance.strServer)}\",\r\n" +
+                $"        \"AIPDLC_SQL_MCP_DB_NAME\": \"{esc(instance.strDatabase)}\",\r\n" +
+                $"        \"AIPDLC_SQL_MCP_DB_USER\": \"{esc(instance.strUserId)}\",\r\n" +
+                $"        \"AIPDLC_SQL_MCP_DB_PASSWORD\": \"{esc(instance.strPassword)}\"\r\n" +
+                "      }";
+
+            try
+            {
+                Clipboard.SetText(text);
+                MessageBox.Show($"MCP config copied to clipboard for:\n{instance.strFullName}",
+                    "Copied", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to copy to clipboard:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         private bool _isDarkMode = false;
 
         // Stores the original light-mode foreground brush for each named highlighting colour.

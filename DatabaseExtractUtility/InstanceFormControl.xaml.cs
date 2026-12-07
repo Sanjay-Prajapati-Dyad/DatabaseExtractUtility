@@ -81,12 +81,9 @@ namespace DatabaseExtractUtility
             txtImName.Text        = instance.strIMName ?? "";
             txtBuildReleaseDate.Text = instance.strBuildReleaseDate ?? "";
 
-            string cred     = instance.strCredentials ?? "";
-            int    credSlash = cred.IndexOf('/');
-            txtCredentialUser.Text         = credSlash >= 0 ? cred.Substring(0, credSlash) : cred;
-            string credPwd                 = credSlash >= 0 ? cred.Substring(credSlash + 1) : "";
-            pwdCredentialPassword.Password = credPwd;
-            txtCredentialPassword.Text     = credPwd;
+            txtCredentialUser.Text         = instance.CredentialUser;
+            pwdCredentialPassword.Password = instance.CredentialPassword;
+            txtCredentialPassword.Text     = instance.CredentialPassword;
 
             chkActive.IsChecked      = instance.flg_active;
             chkVpnRequired.IsChecked = instance.VpnRequired;
@@ -284,19 +281,19 @@ namespace DatabaseExtractUtility
 
                 var duplicate = doc.Root.Elements("Instance").FirstOrDefault(el =>
                 {
-                    bool sameDb  = string.Equals((string)el.Element("strServer"),   newServer,   StringComparison.OrdinalIgnoreCase)
-                                && string.Equals((string)el.Element("strDatabase"), newDatabase, StringComparison.OrdinalIgnoreCase);
-                    bool sameUrl = !string.IsNullOrEmpty(newUrl)
-                                && !newUrl.Equals("N/A", StringComparison.OrdinalIgnoreCase)
-                                && string.Equals((string)el.Element("strURL"), newUrl, StringComparison.OrdinalIgnoreCase);
-                    return sameDb || sameUrl;
+                    bool sameServer   = string.Equals((string)el.Element("strServer"),   newServer,   StringComparison.OrdinalIgnoreCase);
+                    bool sameDatabase = string.Equals((string)el.Element("strDatabase"), newDatabase, StringComparison.OrdinalIgnoreCase);
+                    bool sameUrl      = !string.IsNullOrEmpty(newUrl)
+                                     && !newUrl.Equals("N/A", StringComparison.OrdinalIgnoreCase)
+                                     && string.Equals((string)el.Element("strURL"), newUrl, StringComparison.OrdinalIgnoreCase);
+                    return sameServer && sameDatabase && sameUrl;
                 });
 
                 if (duplicate != null)
                 {
                     string existingName = (string)duplicate.Element("strFullName") ?? (string)duplicate.Element("strName") ?? "unknown";
                     MessageBox.Show(
-                        $"An instance with the same Server/Database or URL already exists:\n\n\"{existingName}\"\n\nPlease edit that instance instead.",
+                        $"An instance with the same Server, Database and URL already exists:\n\n\"{existingName}\"\n\nPlease edit that instance instead.",
                         "Duplicate Instance", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
@@ -349,19 +346,19 @@ namespace DatabaseExtractUtility
                 var duplicate = doc.Root.Elements("Instance").FirstOrDefault(el =>
                 {
                     if ((string)el.Element("Id") == _originalId) return false;
-                    bool sameDb  = string.Equals((string)el.Element("strServer"),   newServer,   StringComparison.OrdinalIgnoreCase)
-                                && string.Equals((string)el.Element("strDatabase"), newDatabase, StringComparison.OrdinalIgnoreCase);
-                    bool sameUrl = !string.IsNullOrEmpty(newUrl)
-                                && !newUrl.Equals("N/A", StringComparison.OrdinalIgnoreCase)
-                                && string.Equals((string)el.Element("strURL"), newUrl, StringComparison.OrdinalIgnoreCase);
-                    return sameDb || sameUrl;
+                    bool sameServer   = string.Equals((string)el.Element("strServer"),   newServer,   StringComparison.OrdinalIgnoreCase);
+                    bool sameDatabase = string.Equals((string)el.Element("strDatabase"), newDatabase, StringComparison.OrdinalIgnoreCase);
+                    bool sameUrl      = !string.IsNullOrEmpty(newUrl)
+                                     && !newUrl.Equals("N/A", StringComparison.OrdinalIgnoreCase)
+                                     && string.Equals((string)el.Element("strURL"), newUrl, StringComparison.OrdinalIgnoreCase);
+                    return sameServer && sameDatabase && sameUrl;
                 });
 
                 if (duplicate != null)
                 {
                     string existingName = (string)duplicate.Element("strFullName") ?? (string)duplicate.Element("strName") ?? "unknown";
                     MessageBox.Show(
-                        $"Another instance with the same Server/Database or URL already exists:\n\n\"{existingName}\"",
+                        $"Another instance with the same Server, Database and URL already exists:\n\n\"{existingName}\"",
                         "Duplicate Instance", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
@@ -473,7 +470,8 @@ namespace DatabaseExtractUtility
                 new XElement("alisVersion",         alisVer),
                 new XElement("InstanceType",        instType),
                 new XElement("strURL",              txtUrl.Text.Trim()),
-                new XElement("strCredentials",      txtCredentialUser.Text.Trim() + "/" + pwdCredentialPassword.Password.Trim()),
+                new XElement("strCredentialUser",     txtCredentialUser.Text.Trim()),
+                new XElement("strCredentialPassword", pwdCredentialPassword.Password.Trim()),
                 new XElement("strIMName",           txtImName.Text.Trim()),
                 new XElement("strBuildVersion",     txtBuildVersion.Text.Trim()),
                 new XElement("strBuildReleaseDate", txtBuildReleaseDate.Text.Trim())

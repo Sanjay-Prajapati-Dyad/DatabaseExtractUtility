@@ -429,6 +429,15 @@ namespace DatabaseExtractUtility
                 return false;
             }
 
+            if (!System.Text.RegularExpressions.Regex.IsMatch(strSQLUpper, @"\bWHERE\b"))
+            {
+                ValidationDialog.ShowWarning(this,
+                    "Missing WHERE Clause",
+                    "A WHERE condition is required to prevent full-table scans.\n\nPlease add a WHERE clause to filter the results.",
+                    "SELECT col1, col2 FROM TableName WITH(NOLOCK) WHERE col1 = value");
+                return false;
+            }
+
             return true;
         }
 
@@ -1082,6 +1091,16 @@ namespace DatabaseExtractUtility
             }
         }
 
+        private void DgInstances_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            var inst = dgInstances.SelectedItem as Instance;
+            if (inst == null) return;
+
+            var vm = DataContext as MainWindowViewModel;
+            if (vm != null)
+                vm.SelectedInstance = inst;
+        }
+
         private void BtnCredPwdToggle_Click(object sender, RoutedEventArgs e)
         {
             _credPwdVisible = !_credPwdVisible;
@@ -1115,6 +1134,13 @@ namespace DatabaseExtractUtility
         private enum InlinePanel { None, Instances, EnvVars, VersionSync, InstanceForm }
         private InlinePanel _activePanel = InlinePanel.None;
         private List<Instance> _allInstances;
+
+        private void SetNavSelected(Button selected)
+        {
+            foreach (var btn in new[] { navExtract, navInstances, navAddInstance, navEditInstance, navEnvironment, btnSyncVersions })
+                if (btn != null) btn.Tag = null;
+            if (selected != null) selected.Tag = "selected";
+        }
 
         private class EnvVarRow
         {
@@ -1161,8 +1187,21 @@ namespace DatabaseExtractUtility
         }
 
         // ── Instances ─────────────────────────────────────────────────
+        private void BtnDatabaseExtract_Click(object sender, RoutedEventArgs e)
+        {
+            SetNavSelected(navExtract);
+            pnlInstances.Visibility     = Visibility.Collapsed;
+            pnlEnvVars.Visibility       = Visibility.Collapsed;
+            pnlVersionSync.Visibility   = Visibility.Collapsed;
+            mainInstanceForm.Visibility = Visibility.Collapsed;
+            txtEditor.Visibility        = Visibility.Visible;
+            txtOutputLabel.Text         = "OUTPUT / SQL EDITOR";
+            _activePanel                = InlinePanel.None;
+        }
+
         private void BtnInstances_Click(object sender, RoutedEventArgs e)
         {
+            SetNavSelected(navInstances);
             ShowInlinePanel(InlinePanel.Instances);
             if (_activePanel == InlinePanel.Instances)
             {
@@ -1250,6 +1289,7 @@ namespace DatabaseExtractUtility
 
         private void BtnAddInstance_Click(object sender, RoutedEventArgs e)
         {
+            SetNavSelected(navAddInstance);
             ShowInlinePanel(InlinePanel.InstanceForm);
             txtOutputLabel.Text = "ADD INSTANCE";
             mainInstanceForm.LoadForAdd(txtUserId.Text.Trim(), txtPassword.Password);
@@ -1257,6 +1297,7 @@ namespace DatabaseExtractUtility
 
         private void BtnEnvironment_Click(object sender, RoutedEventArgs e)
         {
+            SetNavSelected(navEnvironment);
             ShowInlinePanel(InlinePanel.EnvVars);
             if (_activePanel == InlinePanel.EnvVars)
                 LoadEnvVarsPanel();
@@ -1288,6 +1329,7 @@ namespace DatabaseExtractUtility
 
         private void BtnEditInstance_Click(object sender, RoutedEventArgs e)
         {
+            SetNavSelected(navEditInstance);
             var vm = DataContext as MainWindowViewModel;
             if (vm == null || vm.SelectedInstance == null)
             {
@@ -1302,6 +1344,7 @@ namespace DatabaseExtractUtility
 
         private async void BtnSyncVersions_Click(object sender, RoutedEventArgs e)
         {
+            SetNavSelected(btnSyncVersions);
             string filePath = System.Configuration.ConfigurationManager.AppSettings["InstanceDbPath"];
             if (string.IsNullOrWhiteSpace(filePath))
                 filePath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "InstanceDB.xml");
@@ -1478,6 +1521,10 @@ namespace DatabaseExtractUtility
 
                 MessageBox.Show($"MCP environment variables set for:\n{instance.strFullName}\n\nRestart Claude Code for changes to take effect.",
                     "MCP Config Applied", MessageBoxButton.OK, MessageBoxImage.Information);
+
+                // Auto-refresh the Environment panel if it is currently open
+                if (_activePanel == InlinePanel.EnvVars)
+                    LoadEnvVarsPanel();
             }
             catch (Exception ex)
             {

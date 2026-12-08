@@ -102,6 +102,9 @@ namespace DatabaseExtractUtility
                         ApplyEditorTheme(true);
                     }));
             }
+
+            // Open the Instances panel as the default menu
+            BtnInstances_Click(this, new RoutedEventArgs());
         }
 
         private bool isUpdating = false;

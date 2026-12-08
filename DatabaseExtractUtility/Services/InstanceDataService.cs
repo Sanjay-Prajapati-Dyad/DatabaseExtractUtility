@@ -22,6 +22,14 @@ namespace DatabaseExtractUtility.Services
         private readonly string _filePath;
         private FileSystemWatcher _watcher;
         private Timer _reloadTimer;
+        private Timer _pollTimer;
+        private DateTime _loadedWriteUtc = DateTime.MinValue;
+        private long _loadedLength = -1;
+        private int _polling;
+
+        // FileSystemWatcher is unreliable on network shares (missed or dropped notifications),
+        // so the file's timestamp/size is also checked on a timer as a safety net.
+        private const int PollIntervalMs = 15000;
         private List<Instance> _instances;
         private DateTime _lastLoadTime;
         private bool _isDisposed;
@@ -57,6 +65,28 @@ namespace DatabaseExtractUtility.Services
 
             // Setup file monitoring
             InitializeFileWatcher();
+            _pollTimer = new Timer(_ => PollForChanges(), null, PollIntervalMs, PollIntervalMs);
+        }
+
+        private void PollForChanges()
+        {
+            if (_isDisposed) return;
+            if (Interlocked.Exchange(ref _polling, 1) == 1) return; // previous poll still running
+            try
+            {
+                var fi = new FileInfo(_filePath);
+                if (!fi.Exists) return;
+                if (fi.LastWriteTimeUtc != _loadedWriteUtc || fi.Length != _loadedLength)
+                    LoadInstances();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("[InstanceDataService] Poll failed: " + ex.Message);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _polling, 0);
+            }
         }
 
         public static InstanceDataService Instance => _instance.Value;
@@ -187,6 +217,11 @@ namespace DatabaseExtractUtility.Services
                     return;
                 }
 
+                // Remember what we are about to read, so a later write is never mistaken for this one
+                var stamp = new FileInfo(_filePath);
+                DateTime stampWriteUtc = stamp.LastWriteTimeUtc;
+                long stampLength = stamp.Length;
+
                 List<Instance> newInstances = null;
                 int retryCount = 0;
                 const int maxRetries = 3;
@@ -218,6 +253,8 @@ namespace DatabaseExtractUtility.Services
                     {
                         _instances = newInstances;
                         _lastLoadTime = DateTime.Now;
+                        _loadedWriteUtc = stampWriteUtc;
+                        _loadedLength = stampLength;
                     }
 
                     OnInstancesReloaded(newInstances.Count);
@@ -274,6 +311,7 @@ namespace DatabaseExtractUtility.Services
             _isDisposed = true;
             _watcher?.Dispose();
             _reloadTimer?.Dispose();
+            _pollTimer?.Dispose();
         }
     }
 

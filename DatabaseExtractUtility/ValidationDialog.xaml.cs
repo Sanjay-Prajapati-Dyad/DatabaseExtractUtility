@@ -54,19 +54,6 @@ namespace DatabaseExtractUtility
             dlg.ShowDialog();
         }
 
-        public static void ShowError(Window owner, string title, string message, string codeSnippet = null)
-        {
-            var dlg = new ValidationDialog(title, message, DialogMode.Ok, "#E05252", "✕", codeSnippet) { Owner = owner };
-            dlg.ShowDialog();
-        }
-
-        public static bool ShowConfirm(Window owner, string title, string message, string codeSnippet = null)
-        {
-            var dlg = new ValidationDialog(title, message, DialogMode.YesNo, "#E8A838", "⚠", codeSnippet) { Owner = owner };
-            dlg.ShowDialog();
-            return dlg.Result;
-        }
-
         // --- Keyboard shortcuts ---
 
         private void Window_KeyDown(object sender, KeyEventArgs e)

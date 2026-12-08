@@ -15,18 +15,13 @@ namespace DatabaseExtractUtility
 {
     public class clsSendEmail : IDisposable
     {
-        private string _from = "", _bcc = "", _to = "", _cc = "", _bodyContent = "", _subject;
-        List<string> m_attachments = new List<string>();
+        private string _from = "", _to = "", _cc = "", _bodyContent = "", _subject;
         Dictionary<string, byte[]> m_byteAttachment = new Dictionary<string, byte[]>();
         bool msgSendFlag = true;
         SmtpClient smtpClient = new SmtpClient();
         MailMessage message = new MailMessage();
         private bool disposed = false;
 
-        public void addAttachment(string filename)
-        {
-            m_attachments.Add(filename);
-        }
         public void addbyteAttachment(string Fname, byte[] fildata)
         {
             m_byteAttachment.Add(Fname, fildata);
@@ -59,22 +54,6 @@ namespace DatabaseExtractUtility
                         toAdd = Regex.Replace(toEmailid, strToReplace, "");
                         message.CC.Add(toAdd);
                     }
-                }
-                if (_bcc != "")
-                {
-                    string[] _bccMultipleIDS = _bcc.Split(';');
-
-                    foreach (string toEmailid in _bccMultipleIDS)
-                    {
-                        string toAdd = toEmailid;
-                        toAdd = Regex.Replace(toEmailid, strToReplace, "");
-                        message.Bcc.Add(toAdd);
-                    }
-                }
-                if (m_attachments.Count > 0)
-                {
-                    foreach (string strAttachment in m_attachments)
-                        message.Attachments.Add(new System.Net.Mail.Attachment(strAttachment));
                 }
                 #region For byte Attachment
                 if (m_byteAttachment.Count > 0)
@@ -156,18 +135,6 @@ namespace DatabaseExtractUtility
             set
             {
                 _cc = value;
-            }
-        }
-
-        public string BCC
-        {
-            get
-            {
-                return _bcc;
-            }
-            set
-            {
-                _bcc = value;
             }
         }
 

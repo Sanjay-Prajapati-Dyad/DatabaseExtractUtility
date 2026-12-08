@@ -92,11 +92,6 @@ namespace DatabaseExtractUtility.Services
         public string FilePath => _filePath;
 
         /// <summary>
-        /// Gets the last successful load time
-        /// </summary>
-        public DateTime LastLoadTime => _lastLoadTime;
-
-        /// <summary>
         /// Gets a thread-safe copy of all instances
         /// </summary>
         public List<Instance> GetInstances()
@@ -104,28 +99,6 @@ namespace DatabaseExtractUtility.Services
             lock (_lock)
             {
                 return _instances.ToList();
-            }
-        }
-
-        /// <summary>
-        /// Gets instances filtered by active flag
-        /// </summary>
-        public List<Instance> GetActiveInstances()
-        {
-            lock (_lock)
-            {
-                return _instances.Where(i => i.flg_active).ToList();
-            }
-        }
-
-        /// <summary>
-        /// Gets instances filtered by ALIS version
-        /// </summary>
-        public List<Instance> GetInstancesByVersion(ALISVersion version)
-        {
-            lock (_lock)
-            {
-                return _instances.Where(i => i.alisVersion == version).ToList();
             }
         }
 

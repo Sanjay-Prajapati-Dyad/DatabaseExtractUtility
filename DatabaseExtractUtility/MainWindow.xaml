@@ -11,13 +11,10 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="booleanToVisibilityConverter"/>
-        <local:FullNameWithVpnConverter x:Key="FullNameWithVpnConverter"/>
         <local:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
         <local:BooleanToStringConverter x:Key="BooleanToStringConverter"/>
         <local:InstanceTypeToBrushConverter x:Key="InstanceTypeToBrushConverter"/>
         <local:InstanceTypeToShortLabelConverter x:Key="InstanceTypeToShortLabelConverter"/>
-        <Geometry x:Key="EyeOpenPathData">M1 12C1 12 5 4 12 4 19 4 23 12 23 12 23 12 19 20 12 20 5 20 1 12 1 12Z M12 16C14.2091 16 16 14.2091 16 12 16 9.79086 14.2091 8 12 8 9.79086 8 8 9.79086 8 12 8 14.2091 9.79086 16 12 16Z</Geometry>
-        <Geometry x:Key="EyeClosedPathData">M2 2L22 22M17.94 17.94C16.4384 19.1032 14.5139 19.8594 12.5 19.8594 5.5 19.8594 1 12 1 12S3.66016 7.04102 7.51172 4.6377M9 9L15 15</Geometry>
 
         <!-- Section label style -->
         <Style x:Key="SectionLabelStyle" TargetType="TextBlock">

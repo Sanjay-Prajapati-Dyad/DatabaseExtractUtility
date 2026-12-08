@@ -111,7 +111,6 @@ namespace DatabaseExtractUtility
         private bool _HasRights;
         private bool _CredentialHasRights;
         private bool _IsUpgradeProject;
-        private bool _CanUploadExcel;
         private bool _CanAddInstance;
         private bool _CanLogin;
         private string _ALISUpgradeURL;
@@ -153,7 +152,6 @@ namespace DatabaseExtractUtility
                  || Environment.MachineName == "HPVADHER-LT";
 
 
-            CanUploadExcel = Environment.MachineName == "SPRAJAPATI" || Environment.MachineName == "BBPRAJAPATI";
             CanAddInstance = Environment.MachineName == "SPRAJAPATI" || Environment.MachineName == "BBPRAJAPATI";
         }
 
@@ -403,6 +401,19 @@ namespace DatabaseExtractUtility
             }
         }
 
+        /// <summary>Instance selected in Database Connection when nothing else is remembered.</summary>
+        private const string DefaultInstanceId = "3e1f874b-9dd3-4748-9438-1566c07eb319";
+        private const string DefaultInstanceFullName = "ALIS DX Dev";
+
+        private Instance GetDefaultInstance()
+        {
+            if (_instancesView == null) return null;
+            var all = _instancesView.Cast<Instance>().ToList();
+            return all.FirstOrDefault(i => string.Equals(i.Id, DefaultInstanceId, StringComparison.OrdinalIgnoreCase))
+                   ?? all.FirstOrDefault(i => string.Equals(i.strFullName, DefaultInstanceFullName, StringComparison.OrdinalIgnoreCase))
+                   ?? all.FirstOrDefault();
+        }
+
         private void RebuildInstances()
         {
             if (AllInstances == null) return;
@@ -467,7 +478,7 @@ namespace DatabaseExtractUtility
 
             AllInstances = new ObservableCollection<Instance>(loadedInstances);
             RebuildInstances();
-            SelectedInstance = _instancesView != null ? _instancesView.Cast<Instance>().FirstOrDefault() : null;
+            SelectedInstance = GetDefaultInstance();
 
 
             //////ALIS Plus Development
@@ -728,19 +739,6 @@ namespace DatabaseExtractUtility
             }
         }
         
-        public bool CanUploadExcel
-        {
-            get { return _CanUploadExcel; }
-            set
-            {
-                if (_CanUploadExcel != value)
-                {
-                    _CanUploadExcel = value;
-                    OnPropertyChanged(nameof(CanUploadExcel));
-                }
-            }
-        }
-
         public bool CanAddInstance
         {
             get { return _CanAddInstance; }

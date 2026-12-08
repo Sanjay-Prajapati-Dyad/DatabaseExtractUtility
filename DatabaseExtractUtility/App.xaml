@@ -13,9 +13,6 @@
             <SolidColorBrush x:Key="AccentBrush"       Color="#0078D4"/>
             <SolidColorBrush x:Key="AccentHover"       Color="#106EBE"/>
             <SolidColorBrush x:Key="AccentPressed"     Color="#005A9E"/>
-            <SolidColorBrush x:Key="SuccessBrush"      Color="#107C10"/>
-            <SolidColorBrush x:Key="DangerBrush"       Color="#D13438"/>
-            <SolidColorBrush x:Key="WarningBrush"      Color="#797600"/>
             <SolidColorBrush x:Key="PurpleBrush"       Color="#6B2F8A"/>
             <SolidColorBrush x:Key="PurpleHover"       Color="#572675"/>
 

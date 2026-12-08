@@ -103,8 +103,19 @@ namespace DatabaseExtractUtility
                     }));
             }
 
+            // Keep the Instances grid in sync when InstanceDB.xml changes (raised on the UI thread)
+            InstanceDataService.Instance.InstancesReloaded += InstanceService_InstancesReloaded;
+            Closed += (s, e) => InstanceDataService.Instance.InstancesReloaded -= InstanceService_InstancesReloaded;
+
             // Open the Instances panel as the default menu
             BtnInstances_Click(this, new RoutedEventArgs());
+        }
+
+        private void InstanceService_InstancesReloaded(object sender, InstancesLoadedEventArgs e)
+        {
+            if (_allInstances == null) return; // grid not opened yet; it loads fresh data when opened
+            _allInstances = InstanceDataService.Instance.GetInstances() ?? new List<Instance>();
+            ApplyInstancesFilter(); // keeps the search text and the highlighted row (by Id)
         }
 
         private bool isUpdating = false;

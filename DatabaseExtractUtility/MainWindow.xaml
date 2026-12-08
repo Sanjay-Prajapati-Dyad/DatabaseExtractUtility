@@ -836,8 +836,7 @@
                                         </DataGridTemplateColumn>
 
                                         <DataGridTextColumn Header="FULL NAME" Binding="{Binding strFullName}"       Width="180"/>
-                                        <DataGridTextColumn Header="SERVER"    Binding="{Binding strServer}"         Width="120"/>
-                                        <DataGridTextColumn Header="DATABASE"  Binding="{Binding strDatabase}"       Width="150"/>
+                                        <DataGridTextColumn Header="ALIS" Binding="{Binding alisVersion}" Width="80"/>
 
                                         <!-- Type badge -->
                                         <DataGridTemplateColumn Header="TYPE" Width="80" SortMemberPath="InstanceType">
@@ -873,8 +872,11 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-
                                         <DataGridTextColumn Header="VERSION" Binding="{Binding strBuildVersion}"     Width="90"/>
+                                        <DataGridTextColumn Header="SERVER"    Binding="{Binding strServer}"         Width="120"/>
+                                        <DataGridTextColumn Header="DATABASE"  Binding="{Binding strDatabase}"       Width="150"/>
+
+
                                         <DataGridTextColumn Header="RELEASE" Binding="{Binding strBuildReleaseDate}" Width="100"/>
                                         <DataGridTemplateColumn Header="URL" Width="*" SortMemberPath="strURL">
                                             <DataGridTemplateColumn.CellTemplate>

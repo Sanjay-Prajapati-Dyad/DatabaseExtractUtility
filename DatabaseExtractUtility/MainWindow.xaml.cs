@@ -1246,6 +1246,8 @@ namespace DatabaseExtractUtility
                         inst.strURL          ?? "",
                         inst.InstanceType    ?? "",
                         inst.strBuildVersion ?? "",
+                        inst.alisVersion.ToString(),
+                        inst.strBuildReleaseDate ?? "",
                         inst.strIMName       ?? "",
                     };
 

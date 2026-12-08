@@ -150,7 +150,7 @@
                         <TextBlock Text="Password" Style="{StaticResource FieldLabel}"/>
                         <Grid>
                             <PasswordBox x:Name="pwdPassword" PasswordChanged="PwdPassword_PasswordChanged"/>
-                            <TextBox    x:Name="txtPasswordVisible" Visibility="Collapsed"/>
+                            <TextBox    x:Name="txtPasswordVisible" Visibility="Collapsed" TextChanged="TxtPasswordVisible_TextChanged"/>
                             <Button x:Name="btnTogglePwd" Width="28" Height="22"
                                     HorizontalAlignment="Right" VerticalAlignment="Center"
                                     Margin="0,0,2,0" Padding="0"
@@ -220,7 +220,7 @@
                         <TextBlock Text="Credential Password" Style="{StaticResource FieldLabel}"/>
                         <Grid>
                             <PasswordBox x:Name="pwdCredentialPassword" PasswordChanged="PwdCredentialPassword_PasswordChanged"/>
-                            <TextBox    x:Name="txtCredentialPassword" Visibility="Collapsed"/>
+                            <TextBox    x:Name="txtCredentialPassword" Visibility="Collapsed" TextChanged="TxtCredentialPassword_TextChanged"/>
                             <Button x:Name="btnToggleCredPwd" Width="28" Height="22"
                                     HorizontalAlignment="Right" VerticalAlignment="Center"
                                     Margin="0,0,2,0" Padding="0"

@@ -524,6 +524,14 @@ namespace DatabaseExtractUtility
             if (!_pwdVisible) txtPasswordVisible.Text = pwdPassword.Password;
         }
 
+        // While the password is revealed the user types into the TextBox, so push every edit
+        // back to the PasswordBox that Validate()/BuildXElement() read from.
+        private void TxtPasswordVisible_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_pwdVisible && pwdPassword.Password != txtPasswordVisible.Text)
+                pwdPassword.Password = txtPasswordVisible.Text;
+        }
+
         private bool _credPwdVisible = false;
 
         private void BtnToggleCredPwd_Click(object sender, RoutedEventArgs e)
@@ -548,6 +556,12 @@ namespace DatabaseExtractUtility
         private void PwdCredentialPassword_PasswordChanged(object sender, RoutedEventArgs e)
         {
             if (!_credPwdVisible) txtCredentialPassword.Text = pwdCredentialPassword.Password;
+        }
+
+        private void TxtCredentialPassword_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_credPwdVisible && pwdCredentialPassword.Password != txtCredentialPassword.Text)
+                pwdCredentialPassword.Password = txtCredentialPassword.Text;
         }
 
         private static string Capitalize(string s)

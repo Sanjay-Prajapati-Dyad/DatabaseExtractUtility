@@ -890,26 +890,6 @@ namespace DatabaseExtractUtility
             viewModel.GetALISUpgradeURL();
         }
 
-        private void btnNSMQR_Click(object sender, RoutedEventArgs e)
-        {
-            string uri = "aliscwp:Alis%3dQT4%2bLAveSFj8XvDiLHOo%2fuw29JMHMZ7%2bY%2feNgv9uyRwkCGCEvUfUYQY5%2bG7s4EMmr99uCL8WU5f%2fdQxAXFweL7%2bwNuGz4Kv7DiZgYbHjHiSU%2bKIHronz7F9yIP%2fJcFU8FYNvaFi1VGuWaNfOZZPgE%2byAjoOCjjXs53dLKEIw45MUZPgCMQtlqSbZ%2f%2fliDeWxNix0J%2fK0%2fv4s%2fppb0mSlxtFY4mqk2Iy7UkC9oRPCD2BJhWr7BPiluecS1HXLk85wrxBDU6sQ%2f3zvimjjYgmVLmHeRjYH4UNzCmuMyhb9Sfgxs9ZPhLOMKsRnAOjJiqjp20W6iu%2fifX3DCvVjSUZ18Rcuav3e7l8tdfX0fGOhjNLdQRfZIoj3Np75ijDYy5yM66QWw0WKbuJG5buupclwFunWuykEKAHSrNsEBjqGfLi%2b54a0h%2f8xSyEsu0vym2FfvchfJ10O4DcCTyzTaujbiyZL4j%2baO3o5o%2bYeX3DBOXPLRq75yWWzeUU%2bUFtiBy%2bitRqhcqDVgkPrJWJFM%2b2xC5OF5yVQTo1VmrCJ97wIbVQuIJ4ay4nxGq1OAsK7JYTMqi5ef6%2b1Z3bcRLitrI6Wj27UxgPmGdIcKbiueLUY5OWdE3QuF3xcX8cDmFdixhAykWaS3jbHPow16wm3yjbCVvlD2%2bWIpXQeGAWY6oTPd34%3d";
-            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
-        }
-
-        private void btnTIEQR_Click(object sender, RoutedEventArgs e)
-        {
-            string uri = "aliscwp:Alis%3dyZWHlnH5H%2fiCWsZSGDGK5LWMmtRG7vOQGvB7fSOWx9%2fOdB6Y3DdOGsXnLszEkuViRpHwZCDjDq19sAjSCysPpvdK5h8V4ToLpIR0QWqUSIGHWMaI1XeXZSyFrpGQfT3mB%2bmRd5DyZdjWDlqUr%2fRXFdMxToZMWTdh7c3AON13b2AKcqe9IcNoOVFQY%2bVmb%2fWwsvIsuLJECo24T2Wwp73r%2f4XWziOlYguvhD4KgZ3Uj3tnRdpeFXtoX%2bNPArBTnG0YwzGJeDo7tg8LBCri1jgM2kWvpDSUit7warU2%2bcYFw6sPKNnRoejyebLrT97cvO0%2b%2fgIWJo9wIy5RpWtlQFFEcU2I37%2f84iBIzSQdrk0f%2bB2LLRbU4PmMqHexLQH%2f12wUz7JZV60nD7LyHQVA85kQeBcnhpR1GwdIajsXFcFPtWKPM%2fjBsaqvoIj%2fmeFjZA%2buycpzkHd2yIzeJJInUnpfMk8iNz%2fI%2bwp99cM%2f2EYBo%2bprjrHq%2f6GCpToiSQWIeOfYE%2blFpAK4ArdjBaOZcR3N88VQ1Yp6PmaCvxZY%2bqVjCdD9xjDmFpLauRlYeLoMqUDNrWMs7iEUMVKhdBw72s02fi4drUfjDHhh6xXt8eEwzJUWTdknoKSDrDa%2fV5KY94P5";
-            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
-
-        }
-      
-
-        private void btnWestcapQR_Click(object sender, RoutedEventArgs e)
-        {
-            string uri = "aliscwp:Alis%3dQT4%2bLAveSFj8XvDiLHOo%2fnHu8pf3xlSUJwW34WsosGfMkOtKUDF5Rwh5cZlarZHpLHrv0ZlPBhWdwLT5WXmyXwg1xh0AVrYZbwteO57FWWWgokwCG5wU2R6BhXDM0ecsaOkHDQAzly9fkff4Ia%2fhQ3%2f2NRV0lsXZA%2fB5YiRCKzuIs87tHcSniF%2fYK1d7gszzJhIBOq1Df60dFErTfvvVlVRWfQ02CBjShSrBQzkpcDVXvFpcYqpVdslB76ImWbMlQGW%2bGJSpbOTNm9IAVMYPmeaQOPaSWz2nHnD%2bHVLwDOQeWN%2bySdS6sU9Tqxvt0Q6m5jpI8jtntCrXnzm96gKK2M1u4rJNclL0pWN6Tp4EE1Wvma7vdOs%2bID0yoV%2bdEzBaH5KCUHBTdF2wDs%2bx%2buoupiPXk4DO6AAo%2f29Td8r4fyM%2bwpLND8m7jlRm2NGQ2uuadhBwaF36jvPJq%2b%2bOqwHugTj9nbIA2rad5%2fo%2b%2bz%2bhBIccxh8UVT5TVzo5ahj%2f52msllUbmL52%2fHg3Y34d6beUlZoNj8gzC7kaQzxzs%2bizrnQIKLlr%2f67DngoIxtcYAbNVUEeawAe%2fGr9ShDJiJ6dXB9DVeNpcRjH6rh8J%2bx8xbHgzjWciwpoymSKPJNYMVJZjf49bpAKtWO%2bqIKIFqO0qiQ%3d%3d";
-            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
-        }
-
         private async void BtnLogin_Click(object sender, RoutedEventArgs e)
         {
             var instance = ddlInstances.SelectedItem as Instance;

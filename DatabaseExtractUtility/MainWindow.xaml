@@ -286,40 +286,6 @@
                                     <TextBlock Text="Version Sync" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-
-                            <Border Height="1" Background="{DynamicResource Separator}" Margin="12,10"/>
-
-                            <!-- Quick Links (rights-gated) -->
-                            <TextBlock Text="QUICK ACCESS" Style="{StaticResource SectionLabelStyle}"
-                                       Margin="16,0,0,6"
-                                       Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
-                            <Button Name="btnNSMQR" Style="{StaticResource NavItemStyle}"
-                                    Click="btnNSMQR_Click"
-                                    ToolTip="Open NSM Live Query Report"
-                                    Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Border Width="8" Height="8" Background="#107C10" CornerRadius="4" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="NSM" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Name="btnTIEQR" Style="{StaticResource NavItemStyle}"
-                                    Click="btnTIEQR_Click"
-                                    ToolTip="Open TIE Live Query Report"
-                                    Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Border Width="8" Height="8" Background="#4472C4" CornerRadius="4" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="TIE" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Name="btnWestcapQR" Style="{StaticResource NavItemStyle}"
-                                    Click="btnWestcapQR_Click"
-                                    ToolTip="Open Westcap Live Query Report"
-                                    Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Border Width="8" Height="8" Background="#E97132" CornerRadius="4" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="WESTCAP" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
                         </StackPanel>
                     </DockPanel>
                 </Border>

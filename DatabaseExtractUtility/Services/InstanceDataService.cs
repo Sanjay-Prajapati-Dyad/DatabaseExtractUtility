@@ -62,6 +62,31 @@ namespace DatabaseExtractUtility.Services
         public static InstanceDataService Instance => _instance.Value;
 
         /// <summary>
+        /// Copies the live InstanceDB file into a "Backup" subfolder next to it as
+        /// InstanceDB_yyyyMMdd_HHmmss.xml. Call this right before overwriting the file.
+        /// Throws if the backup cannot be created so the caller can abort the save.
+        /// </summary>
+        public static string BackupInstanceDb(string filePath)
+        {
+            string dir = Path.GetDirectoryName(filePath);
+            string backupDir = Path.Combine(dir, "Backup");
+            Directory.CreateDirectory(backupDir);
+
+            string name = Path.GetFileNameWithoutExtension(filePath);
+            string ext = Path.GetExtension(filePath);
+            string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            string backupPath = Path.Combine(backupDir, name + "_" + stamp + ext);
+
+            // Two saves within the same second: keep both instead of overwriting
+            int n = 1;
+            while (File.Exists(backupPath))
+                backupPath = Path.Combine(backupDir, name + "_" + stamp + "_" + (n++) + ext);
+
+            File.Copy(filePath, backupPath, false);
+            return backupPath;
+        }
+
+        /// <summary>
         /// Gets the current file path being monitored
         /// </summary>
         public string FilePath => _filePath;

@@ -322,6 +322,75 @@ namespace DatabaseExtractUtility
         private static string NaturalSortKey(string s) =>
             Regex.Replace(s ?? "", @"\d+", m => m.Value.PadLeft(10, '0'));
 
+        /// <summary>Sorts instances by full name (natural order: "Dev 2" before "Dev 10"), then type.</summary>
+        public static List<Instance> SortByFullName(IEnumerable<Instance> source)
+        {
+            return source
+                .OrderBy(i => NaturalSortKey(i.strFullName).ToLowerInvariant(), StringComparer.Ordinal)
+                .ThenBy(i => i.InstanceType ?? "", StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        /// <summary>
+        /// Resolves an instance (possibly from a stale list) to the live object in AllInstances.
+        /// Matches by Id first, then by full name + type + server + database.
+        /// </summary>
+        private Instance ResolveInstance(Instance inst)
+        {
+            if (inst == null || AllInstances == null) return null;
+            if (AllInstances.Contains(inst)) return inst;
+
+            Instance match = null;
+            if (!string.IsNullOrEmpty(inst.Id))
+                match = AllInstances.FirstOrDefault(i => i.Id == inst.Id);
+            if (match == null)
+                match = AllInstances.FirstOrDefault(i =>
+                    i.strFullName == inst.strFullName &&
+                    i.InstanceType == inst.InstanceType &&
+                    i.strServer == inst.strServer &&
+                    i.strDatabase == inst.strDatabase);
+            return match;
+        }
+
+        /// <summary>
+        /// Selects the given instance in the Database Connection dropdown, making sure the
+        /// ALIS-version and text filters include it so the dropdown really shows it.
+        /// </summary>
+        public void SelectInstance(Instance inst)
+        {
+            Instance target = ResolveInstance(inst);
+            if (target == null) return;
+
+            _syncingVersion = true;
+            try
+            {
+                string ver = target.alisVersion.ToString();
+                if (_selectedAlisv == null ||
+                    (!string.Equals(_selectedAlisv.ALISVersionName, "All", StringComparison.OrdinalIgnoreCase) &&
+                     !string.Equals(_selectedAlisv.ALISVersionName, ver, StringComparison.OrdinalIgnoreCase)))
+                {
+                    var match = ALISv != null
+                        ? ALISv.FirstOrDefault(v => string.Equals(v.ALISVersionName, ver, StringComparison.OrdinalIgnoreCase))
+                        : null;
+                    if (match != null) SelectedALISv = match;
+                }
+
+                RebuildInstances();
+                if (_instancesView != null && !_instancesView.Contains(target))
+                {
+                    InstanceFilterText = string.Empty;
+                    RebuildInstances();
+                }
+
+                _selectedInstance = null; // force change notification even if the same object
+                SelectedInstance = target;
+            }
+            finally
+            {
+                _syncingVersion = false;
+            }
+        }
+
         private class NaturalComparer : System.Collections.IComparer
         {
             public int Compare(object x, object y)
@@ -765,6 +834,7 @@ namespace DatabaseExtractUtility
                 var loadedInstances = instanceService.GetInstances();
 
                 // Remember the currently selected instance to try to restore it
+                var previousInstanceId   = SelectedInstance?.Id;
                 var previousInstanceName = SelectedInstance?.strFullName;
                 var previousInstanceType = SelectedInstance?.InstanceType;
 
@@ -778,9 +848,11 @@ namespace DatabaseExtractUtility
                 if (!string.IsNullOrEmpty(previousInstanceName))
                 {
                     var previousInstance = _instancesView != null
-                        ? _instancesView.Cast<Instance>().FirstOrDefault(i =>
-                            i.strFullName == previousInstanceName &&
-                            i.InstanceType == previousInstanceType)
+                        ? (_instancesView.Cast<Instance>().FirstOrDefault(i =>
+                              !string.IsNullOrEmpty(previousInstanceId) && i.Id == previousInstanceId)
+                           ?? _instancesView.Cast<Instance>().FirstOrDefault(i =>
+                              i.strFullName == previousInstanceName &&
+                              i.InstanceType == previousInstanceType))
                         : null;
 
                     if (previousInstance != null)

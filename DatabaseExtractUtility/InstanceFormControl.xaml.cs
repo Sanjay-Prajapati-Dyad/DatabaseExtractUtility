@@ -17,6 +17,9 @@ namespace DatabaseExtractUtility
         public event EventHandler Saved;
         public event EventHandler Cancelled;
 
+        /// <summary>Id of the instance written by the last Add/Edit save.</summary>
+        public string LastSavedId { get; private set; }
+
         private static readonly Regex _serverRe  = new Regex(@"Database\s+IP\s*:-?\s*([\d.]+)",             RegexOptions.IgnoreCase);
         private static readonly Regex _dbRe       = new Regex(@"Database\s+Name\s*:-?\s*(\S+)",              RegexOptions.IgnoreCase);
         private static readonly Regex _urlRe      = new Regex(@"URL\s*:-?\s*(https?://[^\s/]+)",             RegexOptions.IgnoreCase);
@@ -299,6 +302,7 @@ namespace DatabaseExtractUtility
                 }
 
                 doc.Root.Add(BuildXElement());
+                InstanceDataService.BackupInstanceDb(filePath);
                 doc.Save(filePath);
                 InstanceDataService.Instance.ReloadInstances();
 
@@ -364,6 +368,7 @@ namespace DatabaseExtractUtility
                 }
 
                 existing.ReplaceWith(BuildXElement());
+                InstanceDataService.BackupInstanceDb(filePath);
                 doc.Save(filePath);
                 InstanceDataService.Instance.ReloadInstances();
 
@@ -456,6 +461,7 @@ namespace DatabaseExtractUtility
             string alisVer  = (cboAlisVersion.SelectedItem  as ComboBoxItem)?.Content?.ToString() ?? "DX";
             string instType = (cboInstanceType.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "PROD";
             string id       = !string.IsNullOrEmpty(_originalId) ? _originalId : Guid.NewGuid().ToString();
+            LastSavedId     = id;
 
             return new XElement("Instance",
                 new XElement("Id",                 id),

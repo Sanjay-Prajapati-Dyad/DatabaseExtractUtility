@@ -61,13 +61,17 @@ namespace DatabaseExtractUtility
 
             mainInstanceForm.Saved += (s, e) =>
             {
-                int idx = ddlInstances.SelectedIndex;
+                string savedId = mainInstanceForm.LastSavedId;
                 Dispatcher.BeginInvoke(
                     System.Windows.Threading.DispatcherPriority.Background,
                     new Action(() =>
                     {
-                        ddlInstances.SelectedIndex = -1;
-                        ddlInstances.SelectedIndex = idx;
+                        // Re-select the saved instance by Id (index-based selection breaks once the list re-sorts)
+                        var vm = DataContext as MainWindowViewModel;
+                        var saved = InstanceDataService.Instance.GetInstances()
+                            .FirstOrDefault(i => i.Id == savedId);
+                        if (vm != null && saved != null)
+                            vm.SelectInstance(saved);
                     }));
                 ShowInlinePanel(InlinePanel.Instances);
                 _allInstances = InstanceDataService.Instance.GetInstances() ?? new List<Instance>();
@@ -1098,7 +1102,7 @@ namespace DatabaseExtractUtility
 
             var vm = DataContext as MainWindowViewModel;
             if (vm != null)
-                vm.SelectedInstance = inst;
+                vm.SelectInstance(inst);
         }
 
         private void BtnCredPwdToggle_Click(object sender, RoutedEventArgs e)
@@ -1264,8 +1268,16 @@ namespace DatabaseExtractUtility
                 });
             }
 
-            var list = result.ToList();
+            var list = MainWindowViewModel.SortByFullName(result);
+
+            // Keep the current selection (by Id) across filter changes
+            var vmSel = (DataContext as MainWindowViewModel)?.SelectedInstance;
             dgInstances.ItemsSource = list;
+            if (vmSel != null)
+            {
+                var keep = list.FirstOrDefault(i => !string.IsNullOrEmpty(vmSel.Id) && i.Id == vmSel.Id);
+                if (keep != null) dgInstances.SelectedItem = keep;
+            }
 
             int shown = list.Count;
             int total = _allInstances.Count;
@@ -1331,6 +1343,11 @@ namespace DatabaseExtractUtility
         {
             SetNavSelected(navEditInstance);
             var vm = DataContext as MainWindowViewModel;
+
+            // If a row is highlighted in the Instances list, edit that one
+            if (vm != null && _activePanel == InlinePanel.Instances && dgInstances.SelectedItem is Instance rowInst)
+                vm.SelectInstance(rowInst);
+
             if (vm == null || vm.SelectedInstance == null)
             {
                 MessageBox.Show("Please select an instance to edit.", "No Instance Selected",
@@ -1432,7 +1449,18 @@ namespace DatabaseExtractUtility
                 }
             }
 
-            doc.Save(filePath);
+            try
+            {
+                InstanceDataService.BackupInstanceDb(filePath);
+                doc.Save(filePath);
+            }
+            catch (Exception ex)
+            {
+                btnSyncVersions.IsEnabled = true;
+                MessageBox.Show("Failed to back up / save InstanceDB.xml:\n" + ex.Message, "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
             InstanceDataService.Instance.ReloadInstances();
 
             btnSyncVersions.IsEnabled = true;
@@ -1780,6 +1808,8 @@ namespace DatabaseExtractUtility
                                 Encoding = new System.Text.UTF8Encoding(false),
                                 OmitXmlDeclaration = false
                             };
+
+                            InstanceDataService.BackupInstanceDb(dbPath);
 
                             using (System.Xml.XmlWriter writer = System.Xml.XmlWriter.Create(dbPath, settings))
                             {

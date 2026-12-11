@@ -564,22 +564,10 @@
                                          Text="{Binding Path=SelectedItem.CredentialPassword, ElementName=ddlInstances, Mode=OneWay}"
                                          Width="130" Margin="0,0,0,0" IsReadOnly="True"
                                          ToolTip="Credential Password" Visibility="Collapsed"/>
-                                <Button x:Name="btnCredPwdToggle" Width="28" Height="22"
-                                        Margin="2,0,2,0" Padding="0"
-                                        Background="Transparent" BorderThickness="0"
-                                        Cursor="Hand" VerticalAlignment="Center"
-                                        Click="BtnCredPwdToggle_Click" ToolTip="Show / hide password"
-                                        Visibility="{Binding CredentialHasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                                    <TextBlock x:Name="txtCredPwdEye" Text="👁" FontSize="14" VerticalAlignment="Center"/>
-                                </Button>
-                                <Button x:Name="btnCredPwdCopy" Width="28" Height="22"
-                                        Margin="0,0,8,0" Padding="0"
-                                        Background="Transparent" BorderThickness="0"
-                                        Cursor="Hand" VerticalAlignment="Center"
-                                        Click="BtnCredPwdCopy_Click" ToolTip="Copy password to clipboard"
-                                        Visibility="{Binding CredentialHasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}">
-                                    <TextBlock x:Name="txtCredPwdCopyIcon" Text="📋" FontSize="13" VerticalAlignment="Center"/>
-                                </Button>
+                                <local:PasswordIcons Margin="0,0,8,0" VerticalAlignment="Center"
+                                                     PasswordBox="{Binding ElementName=pbCredPassword}"
+                                                     VisibleBox="{Binding ElementName=tbCredPassword}"
+                                                     Visibility="{Binding CredentialHasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
 
                                 <!-- Login button -->
                                 <Button x:Name="btnLogin" Height="24" Padding="10,0" Margin="0,0,10,0"

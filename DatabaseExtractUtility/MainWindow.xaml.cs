@@ -1062,16 +1062,9 @@ namespace DatabaseExtractUtility
             }
         }
 
-        private bool _credPwdVisible = false;
-
         private void DdlInstances_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            // Keep PasswordBox in sync when instance changes; reset to masked view
-            _credPwdVisible = false;
-            txtCredPwdEye.Text       = "👁";
-            pbCredPassword.Visibility = Visibility.Visible;
-            tbCredPassword.Visibility = Visibility.Collapsed;
-
+            // Keep the credential PasswordBox in sync when the instance changes
             var inst = ddlInstances.SelectedItem as Instance;
             pbCredPassword.Password = inst?.CredentialPassword ?? "";
 
@@ -1091,35 +1084,6 @@ namespace DatabaseExtractUtility
             var vm = DataContext as MainWindowViewModel;
             if (vm != null)
                 vm.SelectInstance(inst);
-        }
-
-        private void BtnCredPwdToggle_Click(object sender, RoutedEventArgs e)
-        {
-            _credPwdVisible = !_credPwdVisible;
-            if (_credPwdVisible)
-            {
-                pbCredPassword.Visibility = Visibility.Collapsed;
-                tbCredPassword.Visibility = Visibility.Visible;
-                txtCredPwdEye.Text = "🙈";
-            }
-            else
-            {
-                pbCredPassword.Visibility = Visibility.Visible;
-                tbCredPassword.Visibility = Visibility.Collapsed;
-                txtCredPwdEye.Text = "👁";
-            }
-        }
-
-        private void BtnCredPwdCopy_Click(object sender, RoutedEventArgs e)
-        {
-            string pwd = pbCredPassword.Password;
-            if (string.IsNullOrEmpty(pwd)) return;
-            Clipboard.SetText(pwd);
-            // Brief visual feedback
-            txtCredPwdCopyIcon.Text = "✔";
-            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-            timer.Tick += (s, _) => { txtCredPwdCopyIcon.Text = "📋"; timer.Stop(); };
-            timer.Start();
         }
 
         // ── Inline panel helpers ──────────────────────────────────────

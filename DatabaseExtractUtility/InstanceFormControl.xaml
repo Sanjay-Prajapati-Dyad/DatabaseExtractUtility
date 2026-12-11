@@ -1,6 +1,7 @@
 <UserControl x:Class="DatabaseExtractUtility.InstanceFormControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:DatabaseExtractUtility"
              FontFamily="Segoe UI">
 
     <UserControl.Resources>
@@ -122,16 +123,17 @@
                     <StackPanel Grid.Row="2" Grid.Column="4">
                         <TextBlock Text="Password" Style="{StaticResource FieldLabel}"/>
                         <Grid>
-                            <PasswordBox x:Name="pwdPassword" PasswordChanged="PwdPassword_PasswordChanged"/>
-                            <TextBox    x:Name="txtPasswordVisible" Visibility="Collapsed" TextChanged="TxtPasswordVisible_TextChanged"/>
-                            <Button x:Name="btnTogglePwd" Width="28" Height="22"
-                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                    Margin="0,0,2,0" Padding="0"
-                                    Background="Transparent" BorderThickness="0"
-                                    Cursor="Hand" Click="BtnTogglePwd_Click"
-                                    ToolTip="Show / hide password">
-                                <TextBlock x:Name="txtEyeIcon" Text="👁" FontSize="14" VerticalAlignment="Center"/>
-                            </Button>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0">
+                                <PasswordBox x:Name="pwdPassword"/>
+                                <TextBox    x:Name="txtPasswordVisible" Visibility="Collapsed" IsReadOnly="True"/>
+                            </Grid>
+                            <local:PasswordIcons Grid.Column="1"
+                                                 PasswordBox="{Binding ElementName=pwdPassword}"
+                                                 VisibleBox="{Binding ElementName=txtPasswordVisible}"/>
                         </Grid>
                     </StackPanel>
 
@@ -192,16 +194,17 @@
                     <StackPanel Grid.Row="8" Grid.Column="2">
                         <TextBlock Text="Credential Password" Style="{StaticResource FieldLabel}"/>
                         <Grid>
-                            <PasswordBox x:Name="pwdCredentialPassword" PasswordChanged="PwdCredentialPassword_PasswordChanged"/>
-                            <TextBox    x:Name="txtCredentialPassword" Visibility="Collapsed" TextChanged="TxtCredentialPassword_TextChanged"/>
-                            <Button x:Name="btnToggleCredPwd" Width="28" Height="22"
-                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                    Margin="0,0,2,0" Padding="0"
-                                    Background="Transparent" BorderThickness="0"
-                                    Cursor="Hand" Click="BtnToggleCredPwd_Click"
-                                    ToolTip="Show / hide credential password">
-                                <TextBlock x:Name="txtCredEyeIcon" Text="👁" FontSize="14" VerticalAlignment="Center"/>
-                            </Button>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0">
+                                <PasswordBox x:Name="pwdCredentialPassword"/>
+                                <TextBox    x:Name="txtCredentialPassword" Visibility="Collapsed" IsReadOnly="True"/>
+                            </Grid>
+                            <local:PasswordIcons Grid.Column="1"
+                                                 PasswordBox="{Binding ElementName=pwdCredentialPassword}"
+                                                 VisibleBox="{Binding ElementName=txtCredentialPassword}"/>
                         </Grid>
                         <TextBox x:Name="txtCredentials" Visibility="Collapsed"/>
                     </StackPanel>

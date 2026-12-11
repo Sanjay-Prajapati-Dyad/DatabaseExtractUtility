@@ -33,8 +33,8 @@
     <MinimumRequiredVersion>1.0.0.1</MinimumRequiredVersion>
     <OpenBrowserOnPublish>false</OpenBrowserOnPublish>
     <TrustUrlParameters>true</TrustUrlParameters>
-    <ApplicationRevision>1434</ApplicationRevision>
-    <ApplicationVersion>2026.12.11.1434</ApplicationVersion>
+    <ApplicationRevision>2114</ApplicationRevision>
+    <ApplicationVersion>2026.12.11.2114</ApplicationVersion>
     <UseApplicationTrust>true</UseApplicationTrust>
     <CreateDesktopShortcut>true</CreateDesktopShortcut>
     <ExcludeDeploymentUrl>true</ExcludeDeploymentUrl>
@@ -137,6 +137,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="PasswordIcons.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="InstanceFormControl.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -158,6 +162,10 @@
     </Compile>
     <Compile Include="ValidationDialog.xaml.cs">
       <DependentUpon>ValidationDialog.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="PasswordIcons.xaml.cs">
+      <DependentUpon>PasswordIcons.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="InstanceFormControl.xaml.cs">

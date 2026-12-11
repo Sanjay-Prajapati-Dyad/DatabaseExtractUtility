@@ -13,20 +13,30 @@ namespace DatabaseExtractUtility
     /// </summary>
     public partial class App : Application
     {
+        // Machines allowed to run this utility (matched on Environment.MachineName, case-insensitive)
+        private static readonly string[] AllowedMachines =
+        {
+            "SPRAJAPATI", "MRPPATEL", "RBHUVA", "BSHINGALA",
+            "KCHODVADIYA", "SBHAVNANI", "NSADHU", "BBPRAJAPATI",
+            "VMPARMAR", "SSURYAWANSHI", "CTHAKKAR", "PDHOKIYA",
+            "HMODI", "DRAJ", "HPVADHER-LT", "AMAKADIA", "DFALDU"
+        };
+
+        private static bool IsMachineAllowed()
+        {
+            return AllowedMachines.Contains(Environment.MachineName, StringComparer.OrdinalIgnoreCase);
+        }
+
         private void Application_Startup(object sender, StartupEventArgs e)
         {
             try
             {
                 RegisterUnhandledExceptionHandler();
-                //if (!(Environment.MachineName == "SPRAJAPATI" || Environment.MachineName == "MRPPATEL" || Environment.MachineName == "JSPATEL"
-                // || Environment.MachineName == "MAPATEL" || Environment.MachineName == "BSHINGALA" || Environment.MachineName == "KCHODVADIYA"
-                //  || Environment.MachineName == "BBPRAJAPATI" || Environment.MachineName == "SBHAVNANI" || Environment.MachineName == "NSADHU"
-                //  || Environment.MachineName == "RBHUVA" || Environment.MachineName == "JPANCHAL" || Environment.MachineName == "AVEGAD"
-                //  || Environment.MachineName == "JRPATEL" || Environment.MachineName == "RTHAKKAR" || Environment.MachineName == "HPVADHER-LT"))
-                //{
-                //    MessageBox.Show("Access Denied. Please contact Sanjay Prajapati", "Unauthorized", MessageBoxButton.OK, MessageBoxImage.Stop);
-                //    Environment.Exit(0);
-                //}
+                if (!IsMachineAllowed())
+                {
+                    // Not an allowed machine: close silently, no message
+                    Environment.Exit(0);
+                }
                 new MainWindow().Show();
             }
             catch (Exception ex)

@@ -20,11 +20,6 @@ namespace DatabaseExtractUtility
         /// <summary>Id of the instance written by the last Add/Edit save.</summary>
         public string LastSavedId { get; private set; }
 
-        private static readonly Regex _serverRe  = new Regex(@"Database\s+IP\s*:-?\s*([\d.]+)",             RegexOptions.IgnoreCase);
-        private static readonly Regex _dbRe       = new Regex(@"Database\s+Name\s*:-?\s*(\S+)",              RegexOptions.IgnoreCase);
-        private static readonly Regex _urlRe      = new Regex(@"URL\s*:-?\s*(https?://[^\s/]+)",             RegexOptions.IgnoreCase);
-        private static readonly Regex _versionRe  = new Regex(@"Version\s+Number\s*:-?\s*([\d.]+)",          RegexOptions.IgnoreCase);
-
         private bool   _editMode;
         private string _originalStrUrl;
         private string _originalId;
@@ -57,7 +52,6 @@ namespace DatabaseExtractUtility
             }
 
             PopulateCopyFromComboBox();
-            txtEmailBody.Clear();
             HideCopyWarning();
         }
 
@@ -214,48 +208,6 @@ namespace DatabaseExtractUtility
             txtStrFullName.Text = src.strFullName ?? "";
             txtDividerLabel.Visibility = Visibility.Visible;
             txtStrName.Focus();
-        }
-
-        // ── Parse email ──────────────────────────────────────────────
-
-        private void BtnParse_Click(object sender, RoutedEventArgs e)
-        {
-            string body = txtEmailBody.Text;
-            if (string.IsNullOrWhiteSpace(body)) return;
-
-            var serverMatch  = _serverRe.Match(body);
-            var dbMatch      = _dbRe.Match(body);
-            var urlMatch     = _urlRe.Match(body);
-            var versionMatch = _versionRe.Match(body);
-
-            if (serverMatch.Success)  txtServer.Text       = serverMatch.Groups[1].Value.Trim();
-            if (dbMatch.Success)      txtDatabase.Text     = dbMatch.Groups[1].Value.Trim();
-            if (versionMatch.Success) txtBuildVersion.Text = versionMatch.Groups[1].Value.Trim();
-            if (urlMatch.Success)     txtUrl.Text          = urlMatch.Groups[1].Value.Trim();
-
-            string parsedUrl = txtUrl.Text.ToLowerInvariant();
-            string parsedVer = txtBuildVersion.Text.Trim();
-
-            if      (parsedUrl.Contains("prod-alis-"))                    cboInstanceType.SelectedIndex = 0;
-            else if (parsedUrl.Contains("test") || parsedUrl.Contains("uat")) cboInstanceType.SelectedIndex = 3;
-            else                                                           cboInstanceType.SelectedIndex = 1;
-
-            bool verIs41  = parsedVer.StartsWith("4.1.");
-            bool urlHasDx       = parsedUrl.Contains("dx");
-            bool urlHasSapphire = parsedUrl.Contains("sapphire");
-
-            if      (verIs41 || urlHasDx)       cboAlisVersion.SelectedIndex = 2;
-            else if (urlHasSapphire)             cboAlisVersion.SelectedIndex = 1;
-            else                                 cboAlisVersion.SelectedIndex = 0;
-
-            txtDividerLabel.Visibility = Visibility.Visible;
-
-            string ver      = txtBuildVersion.Text;
-            string instType = (cboInstanceType.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "";
-            string alisVer  = (cboAlisVersion.SelectedItem  as ComboBoxItem)?.Content?.ToString() ?? "";
-            string suggestion = $"ALIS {alisVer} {Capitalize(instType)} {ver}".Trim();
-            if (string.IsNullOrEmpty(txtStrName.Text))     txtStrName.Text     = suggestion;
-            if (string.IsNullOrEmpty(txtStrFullName.Text)) txtStrFullName.Text = suggestion;
         }
 
         // ── Save ─────────────────────────────────────────────────────
@@ -564,10 +516,5 @@ namespace DatabaseExtractUtility
                 pwdCredentialPassword.Password = txtCredentialPassword.Text;
         }
 
-        private static string Capitalize(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return s;
-            return char.ToUpper(s[0]) + s.Substring(1).ToLower();
-        }
     }
 }

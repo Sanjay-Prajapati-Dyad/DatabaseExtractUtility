@@ -31,38 +31,11 @@
                    FontSize="15" FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrimary}"/>
 
-        <!-- Section: Paste Email (hidden in edit mode) -->
+        <!-- Section: Copy from existing (hidden in edit mode) -->
         <Border x:Name="borderEmailSection" Grid.Row="2"
                 Background="{DynamicResource CardBackground}"
                 BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="6" Padding="12,10">
             <StackPanel>
-                <TextBlock Text="PASTE EMAIL BODY" FontSize="11" FontWeight="SemiBold"
-                           Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,6"/>
-                <TextBox x:Name="txtEmailBody" Height="90" AcceptsReturn="True"
-                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                         FontFamily="Consolas" FontSize="12"
-                         Background="{DynamicResource InputBackground}"
-                         Foreground="{DynamicResource TextPrimary}"
-                         BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"
-                         Padding="6,4" ToolTip="Paste the release email body here"/>
-                <Button Content="▶  PARSE EMAIL" Height="28" Width="130"
-                        HorizontalAlignment="Right" Margin="0,8,0,0"
-                        Style="{StaticResource PrimaryButton}"
-                        Click="BtnParse_Click"/>
-
-                <!-- OR divider -->
-                <Grid Margin="0,10,0,8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Separator Grid.Column="0" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="1" Text="  OR  " FontSize="11"
-                               Foreground="{DynamicResource SectionLabel}" VerticalAlignment="Center"/>
-                    <Separator Grid.Column="2" VerticalAlignment="Center"/>
-                </Grid>
-
                 <!-- Copy from existing -->
                 <TextBlock Text="COPY FROM EXISTING INSTANCE" FontSize="11" FontWeight="SemiBold"
                            Foreground="{DynamicResource SectionLabel}" Margin="0,0,0,6"/>
@@ -89,7 +62,7 @@
             </StackPanel>
         </Border>
 
-        <!-- Divider label (shown after parse/copy) -->
+        <!-- Divider label (shown after copy) -->
         <Border x:Name="txtDividerLabel" Grid.Row="4" Background="#C0392B" CornerRadius="3"
                 Padding="8,5" Margin="2,0" Visibility="Collapsed">
             <TextBlock Text="INSTANCE DETAILS  —  review and edit before saving"

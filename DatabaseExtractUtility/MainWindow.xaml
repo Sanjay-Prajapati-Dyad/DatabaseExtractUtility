@@ -5,7 +5,7 @@
         xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
         WindowStyle="SingleBorderWindow" WindowState="Maximized"
         Title="Database Extract Utility :: Sanjay Prajapati [Technical Lead]"
-        Height="800" Width="1400" WindowStartupLocation="CenterScreen"
+        Height="800" Width="1400" MinWidth="800" MinHeight="480" WindowStartupLocation="CenterScreen"
         Icon="sql-datasync-svgrepo.ico"
         Background="{DynamicResource AppBackground}">
 
@@ -153,11 +153,12 @@
 
                     <!-- Selected instance badge -->
                     <Border Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            Background="#1A5276" CornerRadius="12" Padding="10,3">
+                            Background="#1A5276" CornerRadius="12" Padding="10,3" MaxWidth="420">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="statusDot" Width="8" Height="8" Fill="#A0A0A0"
                                      VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock FontFamily="Segoe UI" FontSize="13" Foreground="White" VerticalAlignment="Center">
+                            <TextBlock FontFamily="Segoe UI" FontSize="13" Foreground="White" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis">
                                 <TextBlock.Text>
                                     <MultiBinding StringFormat="{}{0}{1}">
                                         <Binding Path="SelectedItem.strFullName" ElementName="ddlInstances" Mode="OneWay"/>
@@ -288,20 +289,20 @@
                 </Border>
 
                 <!-- ── CONTENT AREA ── -->
-                <Grid Grid.Column="1" Margin="10,8,10,8">
+                <Grid x:Name="contentGrid" Grid.Column="1" Margin="10,8,10,8" SizeChanged="ContentGrid_SizeChanged">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
-                        <!-- Connection Card -->
-                        <RowDefinition Height="Auto"/>
-                        <!-- Info + Path row -->
-                        <RowDefinition Height="Auto"/>
-                        <!-- Toolbar -->
-                        <RowDefinition Height="*"/>
+                        <!-- Connection card + Info/Path + Toolbar (scrolls when the window is short) -->
+                        <RowDefinition Height="*" MinHeight="120"/>
                         <!-- Output Console -->
                     </Grid.RowDefinitions>
 
+                    <ScrollViewer x:Name="svTop" Grid.Row="0"
+                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+
                     <!-- ── ROW 0: CONNECTION CARD ── -->
-                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -533,15 +534,20 @@
                     </Border>
 
                     <!-- ── ROW 1: INFO BAR + PATH BAR ── -->
-                    <Grid Grid.Row="1" Margin="0,0,0,8">
+                    <Grid x:Name="gridInfoPath" Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition x:Name="colInfo" Width="Auto"/>
+                            <ColumnDefinition x:Name="colPath" Width="*"/>
                         </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
                         <!-- Info card (Credentials / Version / IM Name) -->
-                        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,8,0">
-                            <StackPanel Orientation="Horizontal">
+                        <Border x:Name="bdInfo" Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,8,0">
+                            <WrapPanel Orientation="Horizontal">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
                                 <!-- Credentials: User / Password -->
                                 <TextBlock Text="User:" FontFamily="Segoe UI" FontSize="13"
                                            Foreground="{DynamicResource SectionLabel}" VerticalAlignment="Center"
@@ -569,8 +575,10 @@
                                                      VisibleBox="{Binding ElementName=tbCredPassword}"
                                                      Visibility="{Binding CredentialHasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
 
+                                </StackPanel>
+
                                 <!-- Login button -->
-                                <Button x:Name="btnLogin" Height="24" Padding="10,0" Margin="0,0,10,0"
+                                <Button x:Name="btnLogin" Height="24" Padding="10,0" Margin="0,0,10,4"
                                         ToolTip="{Binding Path=SelectedItem.strURL, ElementName=ddlInstances, Mode=OneWay}"
                                         Visibility="{Binding CanLogin, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"
                                         Click="BtnLogin_Click">
@@ -580,6 +588,7 @@
                                     </StackPanel>
                                 </Button>
 
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
                                 <TextBlock Text="Version:" FontFamily="Segoe UI" FontSize="13"
                                            Foreground="{DynamicResource SectionLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                                 <TextBox x:Name="txtVersion"
@@ -587,8 +596,11 @@
                                          Width="140" ToolTip="Build Version"
                                          IsReadOnly="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
 
-                                <Border Width="1" Background="{DynamicResource Separator}" Margin="10,2"/>
+                                </StackPanel>
 
+                                <Border Width="1" Height="22" Background="{DynamicResource Separator}" Margin="0,0,10,4"/>
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
                                 <TextBlock Text="I.M. Name:" FontFamily="Segoe UI" FontSize="13"
                                            Foreground="{DynamicResource SectionLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                                 <TextBox x:Name="txtIMName"
@@ -619,11 +631,12 @@
                                               Data="M15 3.622v8.512L11.5 15l-5.425-1.975v1.958L3.004 10.97l8.951.7V4.005L15 3.622zm-2.984.428L6.994 1v2.001L2.382 4.356 1 6.13v4.029l1.978.873V5.869l9.038-1.818z"/>
                                     </Viewbox>
                                 </Button>
-                            </StackPanel>
+                                </StackPanel>
+                            </WrapPanel>
                         </Border>
 
                         <!-- Path card -->
-                        <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                        <Border x:Name="bdPath" Grid.Column="1" Style="{StaticResource CardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -644,11 +657,11 @@
                     </Grid>
 
                     <!-- ── ROW 2: ACTION TOOLBAR ── -->
-                    <Border Grid.Row="2" Margin="0,0,0,8"
+                    <Border Margin="0,0,0,8"
                             Background="{DynamicResource ToolbarBackground}"
                             BorderBrush="{DynamicResource ToolbarBorder}"
                             BorderThickness="1" CornerRadius="6" Padding="8,6">
-                        <StackPanel Orientation="Horizontal"
+                        <WrapPanel Orientation="Horizontal"
                                     IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}">
                             <Button x:Name="btnCopy" Content="📋  COPY" Height="30"
                                     Click="btnCopy_Click" Padding="12,0" Margin="0,0,4,0"/>
@@ -656,7 +669,7 @@
                                     Name="btnWriteSP" Click="btnWriteSP_Click"
                                     Style="{StaticResource PrimaryButton}" Padding="12,0" Margin="0,0,4,0"/>
 
-                            <Border Width="1" Background="{DynamicResource Separator}" Margin="6,4"
+                            <Border Width="1" Height="22" Background="{DynamicResource Separator}" Margin="6,4"
                                     Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
 
                             <Button Content="📊  EXTRACT DATA" Height="30"
@@ -672,11 +685,14 @@
                                       VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="13"
                                       Foreground="{DynamicResource TextSecondary}"
                                       Visibility="{Binding HasRights, Converter={StaticResource booleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
-                        </StackPanel>
+                        </WrapPanel>
                     </Border>
 
-                    <!-- ── ROW 3: OUTPUT / INSTANCES PANEL ── -->
-                    <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="0">
+                    </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ── OUTPUT / INSTANCES PANEL ── -->
+                    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="0">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>

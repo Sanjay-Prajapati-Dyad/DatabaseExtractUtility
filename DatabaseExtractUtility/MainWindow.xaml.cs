@@ -43,6 +43,10 @@ namespace DatabaseExtractUtility
         public MainWindow()
         {
             InitializeComponent();
+            // Never open larger than the usable screen area (small monitors / high DPI scaling)
+            Width  = Math.Min(Width,  SystemParameters.WorkArea.Width);
+            Height = Math.Min(Height, SystemParameters.WorkArea.Height);
+            SizeChanged += (s, e) => UpdateResponsiveLayout();
             viewModel = new MainWindowViewModel();
             this.DataContext = viewModel;
             SetEyeIcon(closed: true);
@@ -107,6 +111,8 @@ namespace DatabaseExtractUtility
             InstanceDataService.Instance.InstancesReloaded += InstanceService_InstancesReloaded;
             Closed += (s, e) => InstanceDataService.Instance.InstancesReloaded -= InstanceService_InstancesReloaded;
 
+            Loaded += (s, e) => UpdateResponsiveLayout();
+
             // Open the Instances panel as the default menu
             BtnInstances_Click(this, new RoutedEventArgs());
         }
@@ -116,6 +122,42 @@ namespace DatabaseExtractUtility
             if (_allInstances == null) return; // grid not opened yet; it loads fresh data when opened
             _allInstances = InstanceDataService.Instance.GetInstances() ?? new List<Instance>();
             ApplyInstancesFilter(); // keeps the search text and the highlighted row (by Id)
+        }
+
+        // ── Responsive layout ────────────────────────────────────────
+        private const double StackInfoAndPathBelow = 1750; // window width below which Info and Path cards stack
+        private const double CompactNavBelow       = 1100; // window width below which the left menu narrows
+
+        private void ContentGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            // The top section (connection card, info bar, toolbar) may use at most ~55% of the height;
+            // beyond that it scrolls so the output area always stays usable.
+            svTop.MaxHeight = Math.Max(160, contentGrid.ActualHeight * 0.55);
+        }
+
+        private void UpdateResponsiveLayout()
+        {
+            double w = ActualWidth;
+
+            navColumn.Width = new GridLength(w < CompactNavBelow ? 172 : 190);
+
+            bool stacked = w < StackInfoAndPathBelow;
+            if (stacked)
+            {
+                colInfo.Width = new GridLength(1, GridUnitType.Star);
+                colPath.Width = new GridLength(0);
+                Grid.SetColumn(bdInfo, 0); Grid.SetRow(bdInfo, 0);
+                Grid.SetColumn(bdPath, 0); Grid.SetRow(bdPath, 1);
+                bdInfo.Margin = new Thickness(0, 0, 0, 8);
+            }
+            else
+            {
+                colInfo.Width = GridLength.Auto;
+                colPath.Width = new GridLength(1, GridUnitType.Star);
+                Grid.SetColumn(bdInfo, 0); Grid.SetRow(bdInfo, 0);
+                Grid.SetColumn(bdPath, 1); Grid.SetRow(bdPath, 0);
+                bdInfo.Margin = new Thickness(0, 0, 8, 0);
+            }
         }
 
         private bool isUpdating = false;

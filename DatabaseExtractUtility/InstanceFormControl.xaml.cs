@@ -110,10 +110,7 @@ namespace DatabaseExtractUtility
             _copyInstances.Add(null);
             cboCopyFromInstance.Items.Add("— Select an instance —");
 
-            var instances = InstanceDataService.Instance.GetInstances()
-                .OrderBy(i => i.alisVersion.ToString())
-                .ThenBy(i => i.strFullName)
-                .ToList();
+            var instances = MainWindowViewModel.SortByFullName(InstanceDataService.Instance.GetInstances());
 
             foreach (var inst in instances)
             {

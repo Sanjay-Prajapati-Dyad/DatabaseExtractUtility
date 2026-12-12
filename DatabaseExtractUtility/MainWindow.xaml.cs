@@ -1153,15 +1153,7 @@ namespace DatabaseExtractUtility
             pnlVersionSync.Visibility       = Visibility.Collapsed;
             mainInstanceForm.Visibility     = Visibility.Collapsed;
 
-            if (panel == _activePanel && panel != InlinePanel.VersionSync && panel != InlinePanel.InstanceForm)
-            {
-                _activePanel = InlinePanel.None;
-                txtEditor.Visibility = Visibility.Visible;
-                txtOutputLabel.Text  = "OUTPUT / SQL EDITOR";
-                return;
-            }
-
-            _activePanel             = panel;
+            _activePanel            = panel;
             txtEditor.Visibility     = Visibility.Collapsed;
 
             switch (panel)
@@ -1201,13 +1193,10 @@ namespace DatabaseExtractUtility
         {
             SetNavSelected(navInstances);
             ShowInlinePanel(InlinePanel.Instances);
-            if (_activePanel == InlinePanel.Instances)
-            {
-                _allInstances = InstanceDataService.Instance.GetInstances() ?? new List<Instance>();
-                ApplyInstancesFilter();
-                txtInstancesSearch.Clear();
-                txtInstancesPlaceholder.Visibility = Visibility.Visible;
-            }
+            _allInstances = InstanceDataService.Instance.GetInstances() ?? new List<Instance>();
+            txtInstancesSearch.Clear();
+            txtInstancesPlaceholder.Visibility = Visibility.Visible;
+            ApplyInstancesFilter();
         }
 
         private void TxtInstancesSearch_TextChanged(object sender, TextChangedEventArgs e)
@@ -1307,8 +1296,7 @@ namespace DatabaseExtractUtility
         {
             SetNavSelected(navEnvironment);
             ShowInlinePanel(InlinePanel.EnvVars);
-            if (_activePanel == InlinePanel.EnvVars)
-                LoadEnvVarsPanel();
+            LoadEnvVarsPanel();
         }
 
         private void LoadEnvVarsPanel()

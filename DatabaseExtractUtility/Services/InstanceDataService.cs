@@ -116,6 +116,39 @@ namespace DatabaseExtractUtility.Services
             return backupPath;
         }
 
+        /// <summary>True when an Instance XML element is soft-deleted (is_delete = 1 / true).</summary>
+        public static bool IsDeleted(System.Xml.Linq.XElement el)
+        {
+            string v = ((string)el?.Element("is_delete") ?? "").Trim();
+            return v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Soft-deletes the instance with the given Id: sets is_delete = 1 in InstanceDB.xml
+        /// (the element is never removed). A timestamped backup is taken first.
+        /// Returns false when no instance with that Id exists.
+        /// </summary>
+        public bool SoftDeleteInstance(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return false;
+
+            System.Xml.Linq.XDocument doc;
+            using (var fs = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                doc = System.Xml.Linq.XDocument.Load(fs);
+
+            var el = doc.Root.Elements("Instance").FirstOrDefault(x => (string)x.Element("Id") == id);
+            if (el == null) return false;
+
+            var flag = el.Element("is_delete");
+            if (flag != null) flag.Value = "1";
+            else el.Add(new System.Xml.Linq.XElement("is_delete", "1"));
+
+            BackupInstanceDb(_filePath);
+            doc.Save(_filePath);
+            ReloadInstances();
+            return true;
+        }
+
         /// <summary>
         /// Gets the current file path being monitored
         /// </summary>
@@ -128,7 +161,7 @@ namespace DatabaseExtractUtility.Services
         {
             lock (_lock)
             {
-                return _instances.ToList();
+                return _instances.Where(i => !i.is_delete).ToList();
             }
         }
 

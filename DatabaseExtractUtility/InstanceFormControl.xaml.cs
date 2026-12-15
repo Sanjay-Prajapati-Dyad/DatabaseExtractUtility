@@ -233,6 +233,7 @@ namespace DatabaseExtractUtility
 
                 var duplicate = doc.Root.Elements("Instance").FirstOrDefault(el =>
                 {
+                    if (InstanceDataService.IsDeleted(el)) return false;
                     bool sameServer   = string.Equals((string)el.Element("strServer"),   newServer,   StringComparison.OrdinalIgnoreCase);
                     bool sameDatabase = string.Equals((string)el.Element("strDatabase"), newDatabase, StringComparison.OrdinalIgnoreCase);
                     bool sameUrl      = !string.IsNullOrEmpty(newUrl)
@@ -299,6 +300,7 @@ namespace DatabaseExtractUtility
                 var duplicate = doc.Root.Elements("Instance").FirstOrDefault(el =>
                 {
                     if ((string)el.Element("Id") == _originalId) return false;
+                    if (InstanceDataService.IsDeleted(el)) return false;
                     bool sameServer   = string.Equals((string)el.Element("strServer"),   newServer,   StringComparison.OrdinalIgnoreCase);
                     bool sameDatabase = string.Equals((string)el.Element("strDatabase"), newDatabase, StringComparison.OrdinalIgnoreCase);
                     bool sameUrl      = !string.IsNullOrEmpty(newUrl)
@@ -415,6 +417,7 @@ namespace DatabaseExtractUtility
             return new XElement("Instance",
                 new XElement("Id",                 id),
                 new XElement("flg_active",         chkActive.IsChecked == true ? "true" : "false"),
+                new XElement("is_delete",          "0"),
                 new XElement("strName",             txtStrName.Text.Trim()),
                 new XElement("strFullName",         txtStrFullName.Text.Trim()),
                 new XElement("strServer",           txtServer.Text.Trim()),

@@ -49,6 +49,8 @@ namespace DatabaseExtractUtility
             SizeChanged += (s, e) => UpdateResponsiveLayout();
             viewModel = new MainWindowViewModel();
             this.DataContext = viewModel;
+            // Only users who can add/edit instances get the trash icon in the Instances list
+            colDeleteInstance.Visibility = viewModel.CanAddInstance ? Visibility.Visible : Visibility.Collapsed;
             SetEyeIcon(closed: true);
             SetCopyIcon(copy: true);
             SearchPanel.Install(txtEditor);
@@ -309,7 +311,7 @@ namespace DatabaseExtractUtility
                                 ";Initial Catalog=" + txtDatabase.Text.Trim() +
                                 ";User ID=" + txtUserId.Text.Trim() +
                                 ";Password=" + txtPassword.Password.Trim() +
-                                ";persist security info=False;packet size=4096;MultipleActiveResultSets=true";
+                                ";persist security info=False;packet size=4096;MultipleActiveResultSets=true;Connect Timeout=10";
 
                 viewModel.IsLoading = true;
                 await Task.Run(() =>
@@ -320,6 +322,7 @@ namespace DatabaseExtractUtility
                         sqlConnection.Open();
                         SqlCommand sqlCommand = new SqlCommand("SELECT 1;", sqlConnection);
                         sqlCommand.CommandType = CommandType.Text;
+                        sqlCommand.CommandTimeout = 10;
                         s = sqlCommand.ExecuteScalar().ToString();
                         sqlConnection.Close();
                         sqlConnection.Dispose();
@@ -1343,6 +1346,44 @@ namespace DatabaseExtractUtility
             mainInstanceForm.LoadForEdit(vm.SelectedInstance);
         }
 
+        private void BtnDeleteInstance_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as MainWindowViewModel;
+
+            // The trash icon of the row that was clicked
+            var target = (sender as FrameworkElement)?.DataContext as Instance;
+            if (target == null || string.IsNullOrEmpty(target.Id)) return;
+
+            var answer = MessageBox.Show(
+                "Delete instance \"" + target.FullNameWithInstanceType + "\"?\n\n" +
+                "It will be hidden from the Instances list and the dropdowns for everyone.\n" +
+                "The entry is kept in InstanceDB.xml (is_delete = 1), so it can be restored there.",
+                "Delete Instance", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes) return;
+
+            try
+            {
+                if (!InstanceDataService.Instance.SoftDeleteInstance(target.Id))
+                {
+                    MessageBox.Show("Could not find this instance in InstanceDB.xml. It may already have been removed.",
+                        "Delete Instance", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Failed to delete instance:\n" + ex.Message, "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            // The reload event refreshes the dropdown; refresh the grid, and do not leave a deleted instance selected
+            _allInstances = InstanceDataService.Instance.GetInstances() ?? new List<Instance>();
+            if (vm != null && vm.SelectedInstance != null && vm.SelectedInstance.Id == target.Id)
+                vm.SelectInstance(vm.GetDefaultInstance());
+            if (_activePanel == InlinePanel.Instances) ApplyInstancesFilter();
+        }
+
         private async void BtnSyncVersions_Click(object sender, RoutedEventArgs e)
         {
             SetNavSelected(btnSyncVersions);
@@ -1379,6 +1420,7 @@ namespace DatabaseExtractUtility
 
             foreach (var el in elements)
             {
+                if (InstanceDataService.IsDeleted(el)) continue;
                 string name = (string)el.Element("strName") ?? "";
                 string rawUrl = ((string)el.Element("strURL") ?? "").Trim();
                 string url;

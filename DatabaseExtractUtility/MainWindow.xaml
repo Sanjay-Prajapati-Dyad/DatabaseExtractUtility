@@ -906,6 +906,33 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
+
+                                        <!-- Delete (trash icon) -->
+                                        <DataGridTemplateColumn x:Name="colDeleteInstance" Header="" Width="40" CanUserSort="False" CanUserResize="False" CanUserReorder="False">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Button Click="BtnDeleteInstance_Click" ToolTip="Delete this instance"
+                                                            Width="26" Height="22" Cursor="Hand" Background="Transparent"
+                                                            BorderThickness="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="3">
+                                                                    <TextBlock x:Name="ico" Text="&#x1F5D1;" FontSize="14"
+                                                                               Foreground="#95A5A6"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="ico" Property="Foreground" Value="#C0392B"/>
+                                                                        <Setter TargetName="bd" Property="Background" Value="#22C0392B"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
 

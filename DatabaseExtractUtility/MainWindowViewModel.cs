@@ -22,6 +22,8 @@ namespace DatabaseExtractUtility
     {
         public string Id { get; set; }
         public bool flg_active { get; set; }
+        // Soft delete: 1 = deleted (kept in the XML, hidden everywhere in the app)
+        public bool is_delete { get; set; }
         public string strName { get; set; }
         public string strFullName { get; set; }
         public string strServer { get; set; }
@@ -405,7 +407,7 @@ namespace DatabaseExtractUtility
         private const string DefaultInstanceId = "3e1f874b-9dd3-4748-9438-1566c07eb319";
         private const string DefaultInstanceFullName = "ALIS DX Dev";
 
-        private Instance GetDefaultInstance()
+        public Instance GetDefaultInstance()
         {
             if (_instancesView == null) return null;
             var all = _instancesView.Cast<Instance>().ToList();

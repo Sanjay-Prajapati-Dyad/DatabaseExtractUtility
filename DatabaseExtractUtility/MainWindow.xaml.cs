@@ -301,6 +301,182 @@ namespace DatabaseExtractUtility
                 MessageBox.Show("Output file path not exists");
         }
 
+        // ── Open SSMS ─────────────────────────────────────────────────
+        private static string FindSsmsExe()
+        {
+            string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            string pf   = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            var candidates = new List<string>();
+
+            // Newest first. SSMS 21+ is Visual Studio based (64-bit, "Release" folder); 17-20 are under Program Files (x86)
+            foreach (var v in new[] { "22", "21" })
+                candidates.Add(System.IO.Path.Combine(pf, "Microsoft SQL Server Management Studio " + v, "Release", "Common7", "IDE", "Ssms.exe"));
+            foreach (var v in new[] { "20", "19", "18", "17" })
+                candidates.Add(System.IO.Path.Combine(pf86, "Microsoft SQL Server Management Studio " + v, "Common7", "IDE", "Ssms.exe"));
+            // SSMS 2012-2016 shipped with SQL Server
+            foreach (var v in new[] { "140", "130", "120", "110" })
+                candidates.Add(System.IO.Path.Combine(pf86, "Microsoft SQL Server", v, "Tools", "Binn", "ManagementStudio", "Ssms.exe"));
+
+            foreach (var c in candidates)
+                if (System.IO.File.Exists(c)) return c;
+
+            // Registered "App Paths" entry
+            try
+            {
+                foreach (var hive in new[] { Microsoft.Win32.Registry.LocalMachine, Microsoft.Win32.Registry.CurrentUser })
+                    using (var k = hive.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\ssms.exe"))
+                    {
+                        string p = (k?.GetValue(null) as string)?.Trim('"');
+                        if (!string.IsNullOrEmpty(p) && System.IO.File.Exists(p)) return p;
+                    }
+            }
+            catch { }
+            return null;
+        }
+
+        private async void BtnOpenSsms_Click(object sender, RoutedEventArgs e)
+        {
+            string server = txtServer.Text.Trim();
+            if (string.IsNullOrEmpty(server))
+            {
+                MessageBox.Show("Select an instance (or enter a server) first.", "Open SSMS",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            string ssms = FindSsmsExe();
+            if (ssms == null)
+            {
+                MessageBox.Show("SQL Server Management Studio (SSMS) was not found on this computer.",
+                    "Open SSMS", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            string db   = txtDatabase.Text.Trim();
+            string user = txtUserId.Text.Trim();
+            string pwd  = txtPassword.Password.Trim();
+
+            Func<string, string> q = s => "\"" + s.Replace("\"", "\\\"") + "\"";
+
+            // A new .sql file makes SSMS open a NEW query window (connected with the switches below) and,
+            // when SSMS is already running, hand the file to that instance instead of starting another one.
+            string queryFile;
+            try
+            {
+                string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "DatabaseExtractUtility", "SSMS");
+                System.IO.Directory.CreateDirectory(dir);
+
+                // Housekeeping: drop query files from earlier days
+                foreach (var old in System.IO.Directory.GetFiles(dir, "*.sql"))
+                    try { if (System.IO.File.GetLastWriteTime(old) < DateTime.Now.AddDays(-2)) System.IO.File.Delete(old); } catch { }
+
+                string label = (viewModel.SelectedInstance?.FullNameWithInstanceType ?? server) + (string.IsNullOrEmpty(db) ? "" : " - " + db);
+                foreach (char ch in System.IO.Path.GetInvalidFileNameChars()) label = label.Replace(ch, '_');
+                queryFile = System.IO.Path.Combine(dir, label + " " + DateTime.Now.ToString("HHmmss") + ".sql");
+                System.IO.File.WriteAllText(queryFile,
+                    string.IsNullOrEmpty(db) ? "" : "USE [" + db.Replace("]", "]]") + "]\r\nGO\r\n\r\n",
+                    new System.Text.UTF8Encoding(true));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not prepare the query window:\n" + ex.Message, "Open SSMS",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            // SSMS already open: connection switches (and even a plain file argument) make SSMS start a
+            // separate process. Opening the file through its DDE "Open" verb - what Explorer does for a
+            // double-clicked .sql - lands it in the running SSMS. Its Connect box appears; the password is
+            // put on the clipboard to paste. If no running SSMS answers, fall through to the normal launch.
+            if (System.Diagnostics.Process.GetProcessesByName("Ssms").Length > 0)
+            {
+                string service = null;
+                try
+                {
+                    int major = System.Diagnostics.FileVersionInfo.GetVersionInfo(ssms).ProductMajorPart;   // 14 for SSMS 17 (FileMajorPart would be 2017)
+                    string progId = "ssms.sql." + major + ".0";
+                    using (var k = Microsoft.Win32.Registry.ClassesRoot.OpenSubKey(progId + @"\shell\Open\ddeexec\Application"))
+                        service = (k?.GetValue(null) as string);
+                    if (string.IsNullOrEmpty(service)) service = "ssms." + major + ".0";
+                }
+                catch { }
+
+                // The tab opened this way reuses the connection of the query tab that was active in SSMS, so say
+                // clearly which server/database/login this tab is meant for.
+                try
+                {
+                    string target = viewModel.SelectedInstance?.FullNameWithInstanceType ?? server;
+                    string header =
+                        "-- =====================================================================\r\n" +
+                        "-- Intended target : " + target + "\r\n" +
+                       // "-- Server          : " + server + "\r\n" +
+                       // "-- Database        : " + (string.IsNullOrEmpty(db) ? "(default)" : db) + "\r\n" +
+                       // "-- Login           : " + (string.IsNullOrEmpty(user) ? "(Windows authentication)" : user) + "\r\n" +
+                       // "-- The connection of this tab is switched to the above automatically.\r\n" +
+                       // "-- If the tab title shows another server, use Query > Connection > Change Connection.\r\n" +
+                        "-- =====================================================================\r\n";
+                    System.IO.File.WriteAllText(queryFile, header + System.IO.File.ReadAllText(queryFile),
+                        new System.Text.UTF8Encoding(true));
+                }
+                catch { }
+
+                if (!string.IsNullOrEmpty(service) && SsmsDde.TryOpenFile(service, queryFile))
+                {
+                    // The tab is open but still on the previous tab's connection: drive SSMS's own
+                    // Change Connection dialog so it switches to this instance (then run its USE line).
+                    string tabName = System.IO.Path.GetFileName(queryFile);
+                    bool switched = false;
+                    btnOpenSsms.IsEnabled = false;
+                    try
+                    {
+                        switched = await Task.Run(() =>
+                            SsmsAutomation.ConnectActiveQueryWindow(tabName, server, user, pwd, !string.IsNullOrEmpty(db)));
+                    }
+                    finally { btnOpenSsms.IsEnabled = true; }
+
+                    if (!switched)
+                    {
+                        try { if (!string.IsNullOrEmpty(pwd)) Clipboard.SetText(pwd); }
+                        catch (System.Runtime.InteropServices.COMException) { }
+                        MessageBox.Show(
+                            "A new query tab was opened in SSMS, but its connection could not be switched automatically.\n\n" +
+                            "In SSMS use Query > Connection > Change Connection... (the password is on the clipboard).",
+                            "Open SSMS", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                    return;
+                }
+            }
+
+            var args = new System.Text.StringBuilder(q(queryFile) + " -S " + q(server));
+            if (!string.IsNullOrEmpty(db)) args.Append(" -d " + q(db));
+            if (!string.IsNullOrEmpty(user))
+            {
+                args.Append(" -U " + q(user));
+                if (!string.IsNullOrEmpty(pwd)) args.Append(" -P " + q(pwd));
+            }
+            else
+            {
+                args.Append(" -E");   // no SQL login entered: Windows authentication
+            }
+            args.Append(" -nosplash");
+
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName        = ssms,
+                    Arguments       = args.ToString(),
+                    UseShellExecute = false
+                });
+            }
+            catch (Exception ex)
+            {
+                // Never echo the arguments: they contain the password
+                MessageBox.Show("Could not start SSMS:\n" + ex.Message, "Open SSMS",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         private async void btnCheckConnection_Click(object sender, RoutedEventArgs e)
         {
 
@@ -1344,6 +1520,61 @@ namespace DatabaseExtractUtility
             ShowInlinePanel(InlinePanel.InstanceForm);
             txtOutputLabel.Text = "EDIT INSTANCE";
             mainInstanceForm.LoadForEdit(vm.SelectedInstance);
+        }
+
+        private void BtnExportInstances_Click(object sender, RoutedEventArgs e)
+        {
+            // Export what the list is showing (current search + sort), with every field of the instance
+            var rows = (dgInstances.ItemsSource as IEnumerable<Instance>)?.ToList();
+            if (rows == null || rows.Count == 0)
+            {
+                MessageBox.Show("There are no instances to export.", "Export to Excel",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            // Passwords are not shown in the list, so only users with add/edit rights get them in the file
+            bool includePasswords = viewModel.CanAddInstance;
+
+            var dt = new System.Data.DataTable("Instances");
+            foreach (var c in new[] { "Id", "Active", "Name", "Full Name", "ALIS Version", "Instance Type", "Build Version",
+                                      "Build Release Date", "Server", "Database", "DB User Id" })
+                dt.Columns.Add(c);
+            if (includePasswords) dt.Columns.Add("DB Password");
+            dt.Columns.Add("VPN Required");
+            dt.Columns.Add("URL");
+            dt.Columns.Add("Credential User");
+            if (includePasswords) dt.Columns.Add("Credential Password");
+            dt.Columns.Add("I.M. Name");
+
+            foreach (var i in rows)
+            {
+                var vals = new List<object>
+                {
+                    i.Id, i.flg_active ? "Yes" : "No", i.strName, i.strFullName, i.alisVersion.ToString(), i.InstanceType,
+                    i.strBuildVersion, i.strBuildReleaseDate, i.strServer, i.strDatabase, i.strUserId
+                };
+                if (includePasswords) vals.Add(i.strPassword);
+                vals.Add(i.VpnRequired ? "Yes" : "No");
+                vals.Add(i.strURL);
+                vals.Add(i.CredentialUser);
+                if (includePasswords) vals.Add(i.CredentialPassword);
+                vals.Add(i.strIMName);
+                dt.Rows.Add(vals.ToArray());
+            }
+
+            try
+            {
+                string path = ExportToExcel.ExportDataTable(dt);
+                if (!string.IsNullOrEmpty(path) && System.IO.File.Exists(path))
+                    MessageBox.Show(rows.Count + " instances exported to:\n" + path, "Export to Excel",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Failed to export:\n" + ex.Message, "Export to Excel",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void BtnDeleteInstance_Click(object sender, RoutedEventArgs e)

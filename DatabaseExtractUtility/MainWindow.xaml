@@ -483,30 +483,27 @@
                                 <!-- Separator -->
                                 <Border Width="1" Background="{DynamicResource Separator}" Margin="4,4,12,4" VerticalAlignment="Stretch"/>
 
-                                <!-- CHECK CONN -->
-                                <StackPanel Orientation="Vertical" Margin="0,0,6,4">
+                                <!-- Action buttons: CHECK / SSMS / MCP (one compact group) -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,10,4">
                                     <TextBlock Text="" FontSize="11" Margin="0,0,0,2"/>
-                                    <Button x:Name="btnCheckConnection" Content="CHECK CONN."
-                                            Style="{StaticResource PrimaryButton}"
-                                            Click="btnCheckConnection_Click" Height="26" Padding="10,0"
-                                            IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
-                                </StackPanel>
-
-                                <!-- MCP CONFIG -->
-                                <StackPanel Orientation="Vertical" Margin="0,0,12,4">
-                                    <TextBlock Text="" FontSize="11" Margin="0,0,0,2"/>
-                                    <Button Content="Set MCP"
-                                            Style="{StaticResource PurpleButton}"
-                                            Click="BtnMcpConfig_Click" Height="26" Padding="10,0"
-                                            ToolTip="Configure AIPDLC SQL MCP environment variables"/>
-                                </StackPanel>
-
-                                <!-- COPY MCP CONFIG -->
-                                <StackPanel Orientation="Vertical" Margin="0,0,12,4">
-                                    <TextBlock Text="" FontSize="11" Margin="0,0,0,2"/>
-                                    <Button Content="Copy MCP"
-                                            Click="BtnCopyMcp_Click" Height="26" Padding="10,0"
-                                            ToolTip="Copy MCP env config (JSON) for the selected instance to the clipboard"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="btnCheckConnection" Content="✔ Check"
+                                                Style="{StaticResource PrimaryButton}"
+                                                Click="btnCheckConnection_Click" Height="26" Padding="8,0" FontSize="11" Margin="0,0,4,0"
+                                                ToolTip="Check the database connection (10 second timeout)"
+                                                IsEnabled="{Binding Path=SelectedItem.VpnRequired, ElementName=ddlInstances, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"/>
+                                        <Button x:Name="btnOpenSsms" Content="SSMS"
+                                                Style="{StaticResource PrimaryButton}"
+                                                ToolTip="Open a new SSMS query window connected to the server, database and login shown here. If SSMS is already open, it opens a new query tab there and switches that tab to this connection automatically."
+                                                Click="BtnOpenSsms_Click" Height="26" Padding="8,0" FontSize="11" Margin="0,0,4,0"/>
+                                        <Button Content="Set MCP"
+                                                Style="{StaticResource PurpleButton}"
+                                                Click="BtnMcpConfig_Click" Height="26" Padding="8,0" FontSize="11" Margin="0,0,4,0"
+                                                ToolTip="Configure AIPDLC SQL MCP environment variables"/>
+                                        <Button Content="Copy MCP"
+                                                Click="BtnCopyMcp_Click" Height="26" Padding="8,0" FontSize="11"
+                                                ToolTip="Copy MCP env config (JSON) for the selected instance to the clipboard"/>
+                                    </StackPanel>
                                 </StackPanel>
 
                                 <!-- Separator -->
@@ -936,11 +933,18 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
 
-                                <!-- Status bar -->
-                                <TextBlock Grid.Row="4" x:Name="txtInstancesStatus"
-                                           FontFamily="Segoe UI" FontSize="11"
-                                           Foreground="{DynamicResource SectionLabel}"
-                                           VerticalAlignment="Center"/>
+                                <!-- Status bar + export -->
+                                <DockPanel Grid.Row="4" LastChildFill="True">
+                                    <Button x:Name="btnExportInstances" DockPanel.Dock="Right"
+                                            Click="BtnExportInstances_Click"
+                                            ToolTip="Export the listed instances (all fields, including hidden columns) to Excel"
+                                            Content="📊  EXPORT TO EXCEL" Height="26" Padding="12,0"
+                                            FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Cursor="Hand" Visibility="Hidden"/>
+                                    <TextBlock x:Name="txtInstancesStatus"
+                                               FontFamily="Segoe UI" FontSize="11"
+                                               Foreground="{DynamicResource SectionLabel}"
+                                               VerticalAlignment="Center"/>
+                                </DockPanel>
                             </Grid>
 
                             <!-- Panel C: MCP Environment Variables -->

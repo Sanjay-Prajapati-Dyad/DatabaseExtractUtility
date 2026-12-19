@@ -33,8 +33,8 @@
     <MinimumRequiredVersion>1.0.0.1</MinimumRequiredVersion>
     <OpenBrowserOnPublish>false</OpenBrowserOnPublish>
     <TrustUrlParameters>true</TrustUrlParameters>
-    <ApplicationRevision>1458</ApplicationRevision>
-    <ApplicationVersion>2026.12.15.1458</ApplicationVersion>
+    <ApplicationRevision>2130</ApplicationRevision>
+    <ApplicationVersion>2026.12.19.2130</ApplicationVersion>
     <UseApplicationTrust>true</UseApplicationTrust>
     <CreateDesktopShortcut>true</CreateDesktopShortcut>
     <ExcludeDeploymentUrl>true</ExcludeDeploymentUrl>
@@ -117,6 +117,7 @@
     <Reference Include="System.Xaml">
       <RequiredTargetFramework>4.0</RequiredTargetFramework>
     </Reference>
+    <Reference Include="UIAutomationClient" />
     <Reference Include="UIAutomationProvider" />
     <Reference Include="UIAutomationTypes" />
     <Reference Include="WindowsBase" />
@@ -155,6 +156,8 @@
     <Compile Include="InstanceTypeConverters.cs" />
     <Compile Include="clsSendEmail.cs" />
     <Compile Include="ExportToExcel.cs" />
+    <Compile Include="SsmsDde.cs" />
+    <Compile Include="SsmsAutomation.cs" />
     <Compile Include="InverseBooleanConverter.cs" />
     <Compile Include="MainWindow.xaml.cs">
       <DependentUpon>MainWindow.xaml</DependentUpon>

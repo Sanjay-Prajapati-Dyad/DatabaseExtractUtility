@@ -69,7 +69,7 @@ namespace DatabaseExtractUtility
             txtStrName.Text     = instance.strName ?? "";
             txtStrFullName.Text = instance.strFullName ?? "";
             txtServer.Text      = instance.strServer ?? "";
-            txtDatabase.Text    = instance.strDatabase ?? "";
+            cboDatabase.Text    = instance.strDatabase ?? "";
             txtUserId.Text      = instance.strUserId ?? "";
             pwdPassword.Password  = instance.strPassword ?? "";
             txtPasswordVisible.Text = instance.strPassword ?? "";
@@ -98,6 +98,74 @@ namespace DatabaseExtractUtility
             else if (it.Equals("UAT",      StringComparison.OrdinalIgnoreCase)) cboInstanceType.SelectedIndex = 3;
             else if (it.Equals("DEV",      StringComparison.OrdinalIgnoreCase)) cboInstanceType.SelectedIndex = 4;
             else                                                                 cboInstanceType.SelectedIndex = 0;
+        }
+
+        // ── Database list ────────────────────────────────────────────
+
+        // A different server means the loaded names no longer apply (the typed/selected name is kept)
+        private void TxtServer_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (cboDatabase == null) return;
+            string keep = cboDatabase.Text;
+            cboDatabase.ItemsSource = null;
+            cboDatabase.Text = keep;
+        }
+
+        private async void BtnLoadDatabases_Click(object sender, RoutedEventArgs e)
+        {
+            string server = txtServer.Text.Trim();
+            string user   = txtUserId.Text.Trim();
+            string pwd    = pwdPassword.Password.Trim();
+
+            if (server.Length == 0) { MessageBox.Show("Enter the Server first.", "Load Databases", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+            if (user.Length == 0 || pwd.Length == 0)
+            {
+                MessageBox.Show("Enter the User ID and Password first.", "Load Databases", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            string conn = "Data Source=" + server + ";Initial Catalog=master;User ID=" + user +
+                          ";Password=" + pwd + ";persist security info=False;Connect Timeout=10";
+
+            btnLoadDatabases.IsEnabled = false;
+            string keep = cboDatabase.Text;
+            try
+            {
+                var names = await System.Threading.Tasks.Task.Run(() =>
+                {
+                    var list = new List<string>();
+                    using (var c = new System.Data.SqlClient.SqlConnection(conn))
+                    {
+                        c.Open();
+                        using (var cmd = new System.Data.SqlClient.SqlCommand(
+                            "SELECT name FROM sys.databases WHERE database_id > 4 AND state_desc = 'ONLINE' " +
+                            "AND HAS_DBACCESS(name) = 1 ORDER BY name", c))
+                        {
+                            cmd.CommandTimeout = 15;
+                            using (var r = cmd.ExecuteReader())
+                                while (r.Read()) list.Add(r.GetString(0));
+                        }
+                    }
+                    return list;
+                });
+
+                cboDatabase.ItemsSource = names;
+                cboDatabase.Text = keep;
+                if (names.Count == 0)
+                    MessageBox.Show("No user databases are accessible with this login.", "Load Databases",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                else
+                    cboDatabase.IsDropDownOpen = true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not load databases:\n" + ex.Message, "Load Databases",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            finally
+            {
+                btnLoadDatabases.IsEnabled = true;
+            }
         }
 
         // ── Copy-from helpers ────────────────────────────────────────
@@ -148,7 +216,7 @@ namespace DatabaseExtractUtility
             txtStrName.Text     = "";
             txtStrFullName.Text = "";
             txtServer.Text      = "";
-            txtDatabase.Text    = "";
+            cboDatabase.Text    = "";
             txtUserId.Text      = "ieng_dev";
             pwdPassword.Password  = "";
             txtPasswordVisible.Text = "";
@@ -172,7 +240,7 @@ namespace DatabaseExtractUtility
             HideCopyWarning();
 
             txtServer.Text        = src.strServer ?? "";
-            txtDatabase.Text      = src.strDatabase ?? "";
+            cboDatabase.Text      = src.strDatabase ?? "";
             txtUserId.Text        = src.strUserId ?? "";
             pwdPassword.Password  = src.strPassword ?? "";
             txtPasswordVisible.Text = src.strPassword ?? "";
@@ -228,7 +296,7 @@ namespace DatabaseExtractUtility
                     doc = XDocument.Load(fs);
 
                 string newServer   = txtServer.Text.Trim();
-                string newDatabase = txtDatabase.Text.Trim();
+                string newDatabase = cboDatabase.Text.Trim();
                 string newUrl      = txtUrl.Text.Trim();
 
                 var duplicate = doc.Root.Elements("Instance").FirstOrDefault(el =>
@@ -294,7 +362,7 @@ namespace DatabaseExtractUtility
                 }
 
                 string newServer   = txtServer.Text.Trim();
-                string newDatabase = txtDatabase.Text.Trim();
+                string newDatabase = cboDatabase.Text.Trim();
                 string newUrl      = txtUrl.Text.Trim();
 
                 var duplicate = doc.Root.Elements("Instance").FirstOrDefault(el =>
@@ -402,7 +470,7 @@ namespace DatabaseExtractUtility
         {
             if (string.IsNullOrWhiteSpace(txtStrName.Text))      { MessageBox.Show("Name is required.");     return false; }
             if (string.IsNullOrWhiteSpace(txtServer.Text))       { MessageBox.Show("Server is required.");   return false; }
-            if (string.IsNullOrWhiteSpace(txtDatabase.Text))     { MessageBox.Show("Database is required."); return false; }
+            if (string.IsNullOrWhiteSpace(cboDatabase.Text))     { MessageBox.Show("Database is required."); return false; }
             if (string.IsNullOrWhiteSpace(pwdPassword.Password)) { MessageBox.Show("Password is required."); return false; }
             return true;
         }
@@ -421,7 +489,7 @@ namespace DatabaseExtractUtility
                 new XElement("strName",             txtStrName.Text.Trim()),
                 new XElement("strFullName",         txtStrFullName.Text.Trim()),
                 new XElement("strServer",           txtServer.Text.Trim()),
-                new XElement("strDatabase",         txtDatabase.Text.Trim()),
+                new XElement("strDatabase",         cboDatabase.Text.Trim()),
                 new XElement("strUserId",           txtUserId.Text.Trim()),
                 new XElement("strPassword",         pwdPassword.Password.Trim()),
                 new XElement("VpnRequired",         chkVpnRequired.IsChecked == true ? "true" : "false"),

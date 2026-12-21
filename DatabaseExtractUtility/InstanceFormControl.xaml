@@ -11,6 +11,74 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Margin" Value="0,0,0,2"/>
         </Style>
+
+        <!-- Editable dropdown: the app-wide ComboBox template has no text box, so an editable combo would
+             show neither the selected nor the typed text. Same look, plus PART_EditableTextBox. -->
+        <Style x:Key="EditableCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="IsEditable" Value="True"/>
+            <Setter Property="StaysOpenOnEdit" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="border"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="4"/>
+                            <TextBox x:Name="PART_EditableTextBox" Style="{x:Null}"
+                                     Margin="{TemplateBinding Padding}"
+                                     Background="Transparent" BorderThickness="0"
+                                     Foreground="{TemplateBinding Foreground}"
+                                     CaretBrush="{TemplateBinding Foreground}"
+                                     FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}"
+                                     VerticalAlignment="Center" Focusable="True"
+                                     IsReadOnly="{TemplateBinding IsReadOnly}">
+                                <TextBox.Template>
+                                    <ControlTemplate TargetType="TextBox">
+                                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                                      HorizontalScrollBarVisibility="Hidden"
+                                                      VerticalScrollBarVisibility="Hidden"/>
+                                    </ControlTemplate>
+                                </TextBox.Template>
+                            </TextBox>
+                            <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+                                  IsHitTestVisible="False"
+                                  Fill="{DynamicResource TextSecondary}"
+                                  Data="M 0 0 L 4 4 L 8 0 Z"/>
+                            <ToggleButton HorizontalAlignment="Right" Width="26" Opacity="0" Focusable="False"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                            <Popup x:Name="Popup" Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Border MinWidth="{TemplateBinding ActualWidth}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                        Background="{DynamicResource CardBackground}"
+                                        BorderBrush="{DynamicResource InputBorder}"
+                                        BorderThickness="1" CornerRadius="4">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.15" Color="#000000"/>
+                                    </Border.Effect>
+                                    <ScrollViewer SnapsToDevicePixels="True">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="border" Property="BorderThickness" Value="1.5"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource NavBackground}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextDisabled}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <Grid Margin="12,10">
@@ -108,19 +176,15 @@
                     </StackPanel>
                     <StackPanel Grid.Row="0" Grid.Column="4">
                         <TextBlock Text="Server (Database IP)" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="txtServer"/>
+                        <TextBox x:Name="txtServer" TextChanged="TxtServer_TextChanged"/>
                     </StackPanel>
 
-                    <!-- Row 2: Database | User ID | Password -->
+                    <!-- Row 2: User ID | Password | Database (dropdown, loaded from the server) -->
                     <StackPanel Grid.Row="2" Grid.Column="0">
-                        <TextBlock Text="Database Name" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="txtDatabase"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="2" Grid.Column="2">
                         <TextBlock Text="User ID" Style="{StaticResource FieldLabel}"/>
                         <TextBox x:Name="txtUserId" Text="ieng_dev"/>
                     </StackPanel>
-                    <StackPanel Grid.Row="2" Grid.Column="4">
+                    <StackPanel Grid.Row="2" Grid.Column="2">
                         <TextBlock Text="Password" Style="{StaticResource FieldLabel}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -134,6 +198,21 @@
                             <local:PasswordIcons Grid.Column="1"
                                                  PasswordBox="{Binding ElementName=pwdPassword}"
                                                  VisibleBox="{Binding ElementName=txtPasswordVisible}"/>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="4">
+                        <TextBlock Text="Database Name" Style="{StaticResource FieldLabel}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="cboDatabase" Grid.Column="0" Margin="0,0,6,0" Style="{StaticResource EditableCombo}"
+                                      ToolTip="Type a database name, or click the database button to load the list from the server"/>
+                            <Button x:Name="btnLoadDatabases" Grid.Column="1" Content="🗄" Height="26" Width="32" Padding="0"
+                                    FontSize="14" Cursor="Hand"
+                                    Click="BtnLoadDatabases_Click"
+                                    ToolTip="Load database names from the server (uses the Server, User ID and Password above)"/>
                         </Grid>
                     </StackPanel>
 

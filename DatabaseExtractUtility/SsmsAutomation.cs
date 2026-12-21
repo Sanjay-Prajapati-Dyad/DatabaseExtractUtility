@@ -51,22 +51,23 @@ namespace DatabaseExtractUtility
         /// <summary>Switches the active query tab (the one whose title contains fileName) to the given connection.</summary>
         public static bool ConnectActiveQueryWindow(string fileName, string server, string user, string password, bool runUse)
         {
+            _loggedWindows = false;
             try
             {
                 Log("start: tab '" + fileName + "', server " + server + ", user '" + user + "'");
                 var main = WaitMainWindow(fileName, 8000);
                 if (main == null) { Log("FAILED: SSMS window with the new tab not found"); return false; }
                 int pid = main.Current.ProcessId;
-                Thread.Sleep(500);
+                Thread.Sleep(200);
 
                 if (!InvokeMenu(main, "Query", "Connection", "Change Connection...")) { Log("FAILED: menu Query > Connection > Change Connection... not found"); return false; }
 
                 IntPtr hDlg = IntPtr.Zero;
                 var wait = Stopwatch.StartNew();
-                while (wait.ElapsedMilliseconds < 8000 && (hDlg = FindDialog(pid)) == IntPtr.Zero) Thread.Sleep(150);
+                while (wait.ElapsedMilliseconds < 8000 && (hDlg = FindDialog(pid)) == IntPtr.Zero) Thread.Sleep(50);
                 if (hDlg == IntPtr.Zero) { Log("FAILED: Connect dialog did not appear"); return false; }
                 Log("dialog found after " + wait.ElapsedMilliseconds + " ms");
-                Thread.Sleep(500);   // the window exists before its controls do
+                Thread.Sleep(100);   // the window exists before its controls do (fill below retries anyway)
 
                 bool filled = false;
                 var fill = Stopwatch.StartNew();
@@ -74,19 +75,26 @@ namespace DatabaseExtractUtility
                 {
                     try { filled = FillDialog(hDlg, server, user, password, true); }
                     catch (Exception ex) { Log("fill attempt error: " + ex.GetType().Name); }
-                    if (!filled) Thread.Sleep(400);
+                    if (!filled) Thread.Sleep(150);
                 }
                 if (!filled) { Log("FAILED: could not fill the Connect dialog"); return false; }
                 Log("dialog filled, Connect clicked");
 
                 var sw = Stopwatch.StartNew();
-                while (sw.ElapsedMilliseconds < 25000 && IsWindow(hDlg) && IsWindowVisible(hDlg)) Thread.Sleep(250);
+                while (sw.ElapsedMilliseconds < 25000 && IsWindow(hDlg) && IsWindowVisible(hDlg)) { DismissAddinPopups(pid); Thread.Sleep(100); }
                 if (IsWindow(hDlg) && IsWindowVisible(hDlg)) { Log("FAILED: dialog still open after 25s (connect failed or needs the user)"); return false; }
 
                 if (runUse)
                 {
-                    Thread.Sleep(600);
-                    bool ran = InvokeMenu(main, "Query", "Execute");   // runs the tab's "USE [database]" so the database is selected
+                    // Execute is greyed out while SSMS is still finishing the connection: retry until it is enabled.
+                    bool ran = false;
+                    var ex2 = Stopwatch.StartNew();
+                    while (!ran && ex2.ElapsedMilliseconds < 6000)
+                    {
+                        try { ran = InvokeMenu(main, "Query", "Execute"); }   // runs the tab's "USE [database]" so the database is selected
+                        catch (Exception) { }
+                        if (!ran) { DismissAddinPopups(pid); Thread.Sleep(150); }
+                    }
                     Log(ran ? "USE executed" : "could not run Query > Execute");
                 }
                 Log("done");
@@ -141,7 +149,7 @@ namespace DatabaseExtractUtility
                 Log("fill: authentication item not found in the combo");
                 return false;
             }
-            Thread.Sleep(300);
+            Thread.Sleep(120);
 
             SendMessageStr(hServer, WM_SETTEXT, IntPtr.Zero, server);
             if (!windowsAuth)
@@ -194,7 +202,7 @@ namespace DatabaseExtractUtility
         }
 
         // Troubleshooting log (never contains the password): %TEMP%\DatabaseExtractUtility\SSMS\automation.log
-        private static void Log(string line)
+        internal static void Log(string line)
         {
             try
             {
@@ -232,6 +240,60 @@ namespace DatabaseExtractUtility
                 new PropertyCondition(AutomationElement.ControlTypeProperty, type)));
         }
 
+        /// <summary>
+        /// A third-party SSMS add-in (dbForge SQL Complete) pops a modal "server version ... is not supported" box
+        /// when connecting to a newer SQL Server. While it is open every SSMS menu stays greyed out, so click its OK.
+        /// </summary>
+        private static void DismissAddinPopups(int pid)
+        {
+            try
+            {
+                var wins = AutomationElement.RootElement.FindAll(TreeScope.Children,
+                    new PropertyCondition(AutomationElement.ProcessIdProperty, pid));
+                foreach (AutomationElement w in wins)
+                {
+                    string n = w.Current.Name ?? "";
+                    if (n.IndexOf("dbForge", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    var ok = FindByName(w, "OK", ControlType.Button);
+                    if (ok == null) continue;
+                    Log("closing add-in popup '" + n + "'");
+                    ((InvokePattern)ok.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+                }
+            }
+            catch { }
+
+            // Win32 fallback (works for any window type): visible top-level window of SSMS titled "dbForge ..."
+            try
+            {
+                var found = new List<IntPtr>();
+                var seen = new List<string>();
+                EnumProc cb = (h, l) =>
+                {
+                    uint p; GetWindowThreadProcessId(h, out p);
+                    if (p == (uint)pid && IsWindowVisible(h))
+                    {
+                        string title = WindowText(h);
+                        var cls = new StringBuilder(64); GetClassName(h, cls, 64);
+                        seen.Add("'" + title + "' [" + cls + "]");
+                        if (title.IndexOf("dbForge", StringComparison.OrdinalIgnoreCase) >= 0) found.Add(h);
+                    }
+                    return true;
+                };
+                EnumWindows(cb, IntPtr.Zero);
+                GC.KeepAlive(cb);
+                if (!_loggedWindows) { _loggedWindows = true; Log("visible SSMS windows while a menu is disabled: " + string.Join(", ", seen)); }
+                foreach (var h in found)
+                {
+                    var ok = ChildWindows(h).FirstOrDefault(k => k.Class.IndexOf("BUTTON", StringComparison.OrdinalIgnoreCase) >= 0 && k.Text.Replace("&", "") == "OK");
+                    Log("closing add-in popup (win32) '" + WindowText(h) + "'");
+                    if (ok.H != IntPtr.Zero) PostMessagePtr(ok.H, BM_CLICK, IntPtr.Zero, IntPtr.Zero);
+                    else PostMessagePtr(h, 0x0010 /*WM_CLOSE*/, IntPtr.Zero, IntPtr.Zero);
+                }
+            }
+            catch { }
+        }
+        private static bool _loggedWindows;
+
         private static AutomationElement Wait(Func<AutomationElement> find, int ms)
         {
             var sw = Stopwatch.StartNew();
@@ -239,7 +301,7 @@ namespace DatabaseExtractUtility
             {
                 try { var e = find(); if (e != null) return e; }
                 catch (ElementNotAvailableException) { }
-                Thread.Sleep(150);
+                Thread.Sleep(50);
             } while (sw.ElapsedMilliseconds < ms);
             return null;
         }
@@ -275,11 +337,40 @@ namespace DatabaseExtractUtility
                 if (i < path.Length - 1)
                 {
                     ((ExpandCollapsePattern)item.GetCurrentPattern(ExpandCollapsePattern.Pattern)).Expand();
-                    Thread.Sleep(400);
+                    Thread.Sleep(300);   // SSMS refreshes the enabled/disabled state of the entries only after the menu has opened
                     scope = item;
                 }
                 else
                 {
+                    // Greyed out while SSMS is still setting up the new tab (or showing an add-in pop-up). The element
+                    // we hold can keep reporting its first (disabled) state, so look the item up again each time and
+                    // re-open the parent menu now and then.
+                    var en = Stopwatch.StartNew();
+                    int lastNote = 0, lastReopen = 0;
+                    while (true)
+                    {
+                        bool enabled = false;
+                        try { enabled = item.Current.IsEnabled; } catch (ElementNotAvailableException) { }
+                        if (enabled) break;
+                        if (en.ElapsedMilliseconds > 45000) { Log("'" + name + "' never became enabled"); return false; }
+
+                        DismissAddinPopups(main.Current.ProcessId);
+                        if (en.ElapsedMilliseconds / 5000 > lastNote) { lastNote = (int)(en.ElapsedMilliseconds / 5000); Log("still waiting for '" + name + "' to be enabled (" + en.ElapsedMilliseconds + " ms)"); _loggedWindows = false; }
+
+                        if (en.ElapsedMilliseconds / 1500 > lastReopen)
+                        {
+                            lastReopen = (int)(en.ElapsedMilliseconds / 1500);
+                            try
+                            {
+                                var pat = (ExpandCollapsePattern)scope.GetCurrentPattern(ExpandCollapsePattern.Pattern);
+                                pat.Collapse(); Thread.Sleep(150); pat.Expand(); Thread.Sleep(300);
+                            }
+                            catch { }
+                        }
+                        var again = FindByName(scope, name, ControlType.MenuItem) ?? FindByName(main, name, ControlType.MenuItem);
+                        if (again != null) item = again;
+                        Thread.Sleep(100);
+                    }
                     ((InvokePattern)item.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
                 }
             }

@@ -344,7 +344,9 @@ namespace DatabaseExtractUtility
                 return;
             }
 
+            SsmsAutomation.Log("click");
             string ssms = FindSsmsExe();
+            SsmsAutomation.Log("ssms.exe located");
             if (ssms == null)
             {
                 MessageBox.Show("SQL Server Management Studio (SSMS) was not found on this computer.",
@@ -408,7 +410,7 @@ namespace DatabaseExtractUtility
                     string target = viewModel.SelectedInstance?.FullNameWithInstanceType ?? server;
                     string header =
                         "-- =====================================================================\r\n" +
-                        "-- Intended target : " + target + "\r\n" +
+                        "-- Connected Instance : " + target + "\r\n" +
                        // "-- Server          : " + server + "\r\n" +
                        // "-- Database        : " + (string.IsNullOrEmpty(db) ? "(default)" : db) + "\r\n" +
                        // "-- Login           : " + (string.IsNullOrEmpty(user) ? "(Windows authentication)" : user) + "\r\n" +
@@ -420,7 +422,10 @@ namespace DatabaseExtractUtility
                 }
                 catch { }
 
-                if (!string.IsNullOrEmpty(service) && SsmsDde.TryOpenFile(service, queryFile))
+                SsmsAutomation.Log("file ready, sending DDE open");
+                bool opened = !string.IsNullOrEmpty(service) && SsmsDde.TryOpenFile(service, queryFile);
+                SsmsAutomation.Log("DDE open returned " + opened);
+                if (opened)
                 {
                     // The tab is open but still on the previous tab's connection: drive SSMS's own
                     // Change Connection dialog so it switches to this instance (then run its USE line).

@@ -33,8 +33,8 @@
     <MinimumRequiredVersion>1.0.0.1</MinimumRequiredVersion>
     <OpenBrowserOnPublish>false</OpenBrowserOnPublish>
     <TrustUrlParameters>true</TrustUrlParameters>
-    <ApplicationRevision>2035</ApplicationRevision>
-    <ApplicationVersion>2026.12.21.2035</ApplicationVersion>
+    <ApplicationRevision>2040</ApplicationRevision>
+    <ApplicationVersion>2026.12.21.2040</ApplicationVersion>
     <UseApplicationTrust>true</UseApplicationTrust>
     <CreateDesktopShortcut>true</CreateDesktopShortcut>
     <ExcludeDeploymentUrl>true</ExcludeDeploymentUrl>

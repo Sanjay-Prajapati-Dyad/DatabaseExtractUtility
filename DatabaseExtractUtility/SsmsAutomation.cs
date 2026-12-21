@@ -47,6 +47,7 @@ namespace DatabaseExtractUtility
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr h);
+        [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr h);
 
         /// <summary>Switches the active query tab (the one whose title contains fileName) to the given connection.</summary>
         public static bool ConnectActiveQueryWindow(string fileName, string server, string user, string password, bool runUse)
@@ -156,6 +157,26 @@ namespace DatabaseExtractUtility
             {
                 SendMessageStr(hLogin, WM_SETTEXT, IntPtr.Zero, user);
                 SendMessageStr(hPwd, WM_SETTEXT, IntPtr.Zero, password ?? "");
+            }
+
+            // "Remember password" must be ticked for SQL logins (only enabled for SQL Server Authentication)
+            if (!windowsAuth)
+            {
+                var remember = ChildWindows(hDlg).FirstOrDefault(k => k.Class.IndexOf("BUTTON", StringComparison.OrdinalIgnoreCase) >= 0
+                                                                       && k.Text.Replace("&", "").StartsWith("Remember password", StringComparison.OrdinalIgnoreCase));
+                if (remember.H == IntPtr.Zero) Log("fill: 'Remember password' checkbox not found");
+                else
+                {
+                    // The WinForms check box is drawn by .NET, so BM_GETCHECK is unreliable: use its UI Automation toggle state
+                    try
+                    {
+                        var box = AutomationElement.FromHandle(remember.H);
+                        var tog = (TogglePattern)box.GetCurrentPattern(TogglePattern.Pattern);
+                        if (tog.Current.ToggleState != ToggleState.On) tog.Toggle();
+                        if (tog.Current.ToggleState != ToggleState.On) Log("fill: 'Remember password' still not ticked");
+                    }
+                    catch (Exception ex) { Log("fill: 'Remember password' toggle failed: " + ex.GetType().Name); }
+                }
             }
 
             // Read back what the dialog now holds (not the password)

@@ -18,8 +18,11 @@ namespace DatabaseExtractUtility
         {
             "SPRAJAPATI", "MRPPATEL", "RBHUVA", "BSHINGALA",
             "KCHODVADIYA", "SBHAVNANI", "NSADHU", "BBPRAJAPATI",
-            "VMPARMAR", "SSURYAWANSHI", "CTHAKKAR", "PDHOKIYA",
-            "HMODI", "DRAJ", "HPVADHER-LT", "AMAKADIA", "DFALDU"
+            "VMPARMAR",  "CTHAKKAR", "PDHOKIYA",
+            "HPVADHER-LT", "AMAKADIA", "DFALDU",
+            "JSPATEL","JPANCHAL", "FPRAJAAPATI", "RLOLIYANA",
+
+            "SSURYAWANSHI-1", "HMODI-1", "DRAJ-1"
         };
 
         private static bool IsMachineAllowed()

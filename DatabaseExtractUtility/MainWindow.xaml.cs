@@ -1137,6 +1137,14 @@ namespace DatabaseExtractUtility
             string port        = instanceUri.IsDefaultPort ? "" : ":" + instanceUri.Port;
             string baseUrl     = instanceUri.Scheme + "://" + instanceUri.Host + port;
 
+            // Never re-send a password the server has already rejected: repeated tries lock the account
+            string dbPath = Services.InstanceDataService.Instance.FilePath;
+            if (!ConfirmLoginNotBlocked(dbPath, baseUrl, username, password))
+            {
+                Process.Start(new ProcessStartInfo(instance.strURL) { UseShellExecute = true });
+                return;
+            }
+
             var btn = sender as System.Windows.Controls.Button;
             if (btn != null) btn.IsEnabled = false;
 
@@ -1147,6 +1155,20 @@ namespace DatabaseExtractUtility
 
                 string loginUrl = baseUrl + "/ALIS.BMS/APP/#/login/" + loginGuid;
                 Process.Start(new ProcessStartInfo(loginUrl) { UseShellExecute = true });
+
+                // This password works: tidy away blocks left over from an earlier, rejected one
+                Services.LoginBlockStore.RemoveStale(dbPath, baseUrl, username);
+            }
+            catch (LoginRejectedException ex)
+            {
+                bool shared = Services.LoginBlockStore.Add(dbPath, baseUrl, username, password);
+                MessageBox.Show(
+                    ex.Message + "\n\nThe saved password for '" + username + "' was rejected. It will not be sent again" +
+                    (shared ? "" : " from this computer (the block could not be saved to the shared file)") +
+                    ", to keep the account from being locked.\n\nCheck the password and ask administrator to update correct password. " +
+                    "Do not keep retrying it on the login page.",
+                    "Login", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Process.Start(new ProcessStartInfo(instance.strURL) { UseShellExecute = true });
             }
             catch (Exception ex)
             {
@@ -1162,6 +1184,30 @@ namespace DatabaseExtractUtility
             {
                 if (btn != null) btn.IsEnabled = true;
             }
+        }
+
+        /// <summary>The Authentication/Login call refused the user name / password.</summary>
+        private sealed class LoginRejectedException : InvalidOperationException
+        {
+            public LoginRejectedException(string message) : base(message) { }
+        }
+
+        /// <summary>
+        /// True when an automatic login may be attempted. A rejected password is never sent again: only saving a
+        /// different password lifts the block.
+        /// </summary>
+        private bool ConfirmLoginNotBlocked(string dbPath, string site, string user, string password)
+        {
+            var block = Services.LoginBlockStore.Find(dbPath, site, user, password);
+            if (block == null) return true;
+
+            MessageBox.Show(
+                "Login not attempted: the saved password for '" + user + "' was already rejected" +
+                (string.IsNullOrEmpty(block.When) ? "" : " on " + block.When + " (computer " + block.Machine + ")") +
+                ".\n\nIt will not be sent again, to keep the account from being locked. Please ask administrator to Update the password " +
+                ", and do not keep retrying it on the login page.",
+                "Login", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
         }
 
         private static System.Net.Http.HttpClient CreateAlisHttpClient()
@@ -1195,6 +1241,12 @@ namespace DatabaseExtractUtility
                 var response = await client.PostAsync(
                     baseUrl + "/ALIS.Common/API/Authentication/Login", form);
                 string body = await response.Content.ReadAsStringAsync();
+
+                // 400 / 401 = credentials refused. Other failures (server error, gateway...) may be retried.
+                if (response.StatusCode == System.Net.HttpStatusCode.BadRequest ||
+                    response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                    throw new LoginRejectedException(
+                        "Login failed (" + (int)response.StatusCode + "): " + body);
 
                 if (!response.IsSuccessStatusCode)
                     throw new InvalidOperationException(

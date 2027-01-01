@@ -386,7 +386,11 @@ namespace DatabaseExtractUtility
                     return;
                 }
 
-                existing.ReplaceWith(BuildXElement());
+                var updated = BuildXElement();
+                // Keep a login block across edits, but drop it when a different password is being saved
+                if (LoginBlockStore.Account(existing).CredentialPassword == LoginBlockStore.Account(updated).CredentialPassword)
+                    updated.Add(existing.Elements("LoginBlock"));
+                existing.ReplaceWith(updated);
                 InstanceDataService.BackupInstanceDb(filePath);
                 doc.Save(filePath);
                 InstanceDataService.Instance.ReloadInstances();
